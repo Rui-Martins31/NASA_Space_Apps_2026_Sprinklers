@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -145,10 +146,25 @@ class ParquetSink(Sink):
     def _publish(self, tmp: Path, name: str) -> None:
         final, old = self.path(name), self.root / f"{name}.old"
         if old.exists():
-            shutil.rmtree(old)
+            if not final.exists():
+                old.replace(final)
+            else:
+                shutil.rmtree(old)
         if final.exists():
             final.replace(old)
-        tmp.replace(final)
+        try:
+            for attempt in range(20):
+                try:
+                    tmp.replace(final)
+                    break
+                except PermissionError:
+                    if attempt == 19:
+                        raise
+                    time.sleep(0.5)
+        except BaseException:
+            if old.exists() and not final.exists():
+                old.replace(final)
+            raise
         if old.exists():
             shutil.rmtree(old)
 

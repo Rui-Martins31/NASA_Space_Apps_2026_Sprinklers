@@ -5,6 +5,7 @@ __pycache__/
 # Files
 !data/.gitkeep
 !data/README.md
+!data/OPERACAO_GRATUITA.md
 !data/MANIFEST.md
 !data/pipeline/
 

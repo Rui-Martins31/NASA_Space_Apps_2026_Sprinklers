@@ -201,8 +201,14 @@ export const useApp = create<AppState>((set, get) => ({
       .then((n) => JSON.stringify(request(get())) === key && set({ hotspotTotal: n, hotspotTotalStatus: 'ready' }))
       .catch(() => JSON.stringify(request(get())) === key && set({ hotspotTotal: null, hotspotTotalStatus: 'error' }))
     try {
-      const res = await fetchFeature('all', q)
-      set({ status: 'ready', calendar: res.calendar ?? [], anomalies: res.anomalies ?? [], view: get().view ?? 'calendar' })
+      let res
+      try {
+        res = await fetchFeature('all', q)
+      } catch {
+        // A real-data backend may have a calendar but no historical reference yet.
+        res = await fetchFeature('calendar', q)
+      }
+      set({ status: 'ready', calendar: res.calendar ?? [], anomalies: res.anomalies ?? null, view: get().view ?? 'calendar' })
     } catch (e) {
       set({ status: 'idle' })
       toast.error(translate(get().lang, 'toast.analyzeFailed'), { description: (e as Error).message })

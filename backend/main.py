@@ -13,16 +13,22 @@ import argparse
 import csv
 import io
 
-from flask import Flask, Response, jsonify, request
+from flask import Flask, Response, jsonify, request, send_from_directory
+from pathlib import Path
 
 from src import config, features
 from src.database import open_database
+from src.database.pipeline_database import DataUnavailable
 from src.query_validation import parse_query, parse_query_string
 
 
 def create_app(database):
     app = Flask(__name__)
     app.json.sort_keys = False  # keep the field order from the spec
+
+    @app.errorhandler(DataUnavailable)
+    def data_unavailable(error):
+        return jsonify({"error": str(error)}), 503
 
     @app.after_request
     def allow_cors(response):
@@ -58,6 +64,8 @@ def create_app(database):
         except ValueError as error:
             return jsonify({"error": str(error)}), 400
         
+        if hasattr(database, "check_feature"):
+            database.check_feature(feature, query)
         return jsonify({"feature": feature, **build_response(query)})
 
     @app.post("/api/all")
@@ -121,12 +129,30 @@ def create_app(database):
         except ValueError as error:
             return jsonify({"error": str(error)}), 400
 
+        if hasattr(database, "check_feature"):
+            database.check_feature("hotspots", query)
         hotspots = features.hotspots(database, query)
         return Response(
             hotspots_to_csv(hotspots),
             mimetype="text/csv",
             headers={"Content-Disposition": "attachment"}
         )
+
+    dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+
+    @app.get("/")
+    def frontend():
+        if not dist.is_dir():
+            return unknown_endpoint(None)
+        return send_from_directory(dist, "index.html")
+
+    @app.get("/assets/<path:path>")
+    def frontend_assets(path):
+        return send_from_directory(dist / "assets", path)
+
+    @app.get("/favicon.svg")
+    def favicon():
+        return send_from_directory(dist, "favicon.svg")
 
     return app
 

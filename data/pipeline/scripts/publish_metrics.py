@@ -1,52 +1,80 @@
-"""Publica as tabelas finais de `metrics/` (sem caches) para uma pasta de destino.
+"""Publish a verified snapshot of completed pipeline tables to a local folder.
 
-O Colab grava em `Drive/Sprinklers/metrics/`. Este script copia so as tabelas finais (pastas Parquet e
-`_runs`) para o disco do backend, ou para uma pasta que depois se sincroniza com um bucket (rclone/aws s3 sync).
-Ignora `_partial_*`, `_l2_parts`, `*.tmp`, `*.old` e ficheiros soltos de logs antigos.
-
-    python data/pipeline/scripts/publish_metrics.py /content/drive/MyDrive/Sprinklers/metrics data/metrics
+Run while notebooks and the backend are stopped:
+    python data/pipeline/scripts/publish_metrics.py SOURCE DESTINATION
 """
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 from pathlib import Path
 
-SKIP_PREFIXES = ("_partial", "_l2_parts")
-SKIP_SUFFIXES = (".tmp", ".old")
+import duckdb
 
 
-def is_published_table(path: Path) -> bool:
-    name = path.name
-    return (path.is_dir() and not name.startswith(SKIP_PREFIXES) and not name.endswith(SKIP_SUFFIXES))
+def validate(root):
+    root = Path(root)
+    if not root.is_dir():
+        raise FileNotFoundError(f"pasta de origem inexistente: {root}")
+    if any(p.is_dir() and p.name.endswith((".tmp", ".old")) for p in root.iterdir()):
+        raise ValueError("existem tabelas temporarias: termine ou recupere a execucao antes de publicar")
+    runs = root / "_runs"
+    if not runs.is_dir() or not list(runs.rglob("*.parquet")):
+        raise ValueError("falta _runs: nenhuma execucao concluida registada")
+    with duckdb.connect() as con:
+        rows = con.execute("SELECT lote, tables FROM read_parquet(?)", [(runs / "**" / "*.parquet").as_posix()]).fetchall()
+        if not any(lote == "lote1" for lote, _ in rows):
+            raise ValueError("lote1 nao esta concluido")
+        counts = {}
+        for _, tables in rows:
+            counts.update(json.loads(tables))
+        for name, expected in counts.items():
+            if Path(name).name != name or name.startswith("_"):
+                raise ValueError(f"nome de tabela invalido: {name}")
+            table = root / name
+            if not table.is_dir() or not list(table.rglob("*.parquet")):
+                raise ValueError(f"tabela em falta: {name}")
+            count = con.execute("SELECT count(*) FROM read_parquet(?, hive_partitioning=true)", [(table / "**" / "*.parquet").as_posix()]).fetchone()[0]
+            if count != expected:
+                raise ValueError(f"tabela incompleta {name}: {count} != {expected}")
+    return sorted(["_runs", *counts])
 
 
-def publish(source, dest) -> list[str]:
-    """Copia cada tabela final de `source` para `dest/<nome>/`, substituindo a anterior de forma
-    segura (copia para `<nome>.tmp` e troca). Devolve os nomes publicados, ordenados.
-    Levanta FileNotFoundError se `source` nao existir e ValueError se nao houver tabelas."""
-    source, dest = Path(source), Path(dest)
-    if not source.is_dir():
-        raise FileNotFoundError(f"pasta de origem inexistente: {source}")
-    tables = sorted(p for p in source.iterdir() if is_published_table(p))
-    if not tables:
-        raise ValueError(f"nenhuma tabela final em {source}")
-    dest.mkdir(parents=True, exist_ok=True)
-    for src in tables:
-        tmp, final, old = dest / f"{src.name}.tmp", dest / src.name, dest / f"{src.name}.old"
-        for leftover in (tmp, old):
-            if leftover.exists():
-                shutil.rmtree(leftover)
-        shutil.copytree(src, tmp)
-        if final.exists():
-            final.replace(old)
-        tmp.replace(final)
-        if old.exists():
-            shutil.rmtree(old)
-    return [p.name for p in tables]
+def publish(source, dest):
+    source, dest = Path(source).resolve(), Path(dest).resolve()
+    if source == dest or source in dest.parents or dest in source.parents:
+        raise ValueError("origem e destino devem ser pastas independentes")
+    names = validate(source)
+    stage = dest.with_name(dest.name + ".staging")
+    backup = dest.with_name(dest.name + ".backup")
+    if stage.exists() or backup.exists():
+        raise ValueError("staging ou backup existente: recupere a publicacao anterior antes de continuar")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        stage.mkdir()
+        for name in names:
+            shutil.copytree(source / name, stage / name)
+        if validate(stage) != names:
+            raise ValueError("o conjunto copiado nao corresponde a origem")
+        if dest.exists():
+            dest.rename(backup)
+        try:
+            stage.rename(dest)
+        except BaseException:
+            if backup.exists():
+                backup.rename(dest)
+            raise
+        if backup.exists():
+            shutil.rmtree(backup)
+    except BaseException:
+        if stage.exists():
+            shutil.rmtree(stage)
+        raise
+    return names
 
 
-def main(argv=None) -> int:
+def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 2:
         print(__doc__)

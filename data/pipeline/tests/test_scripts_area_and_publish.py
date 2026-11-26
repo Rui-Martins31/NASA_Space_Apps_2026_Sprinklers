@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from metrics.common import cell_center, cell_key
-from metrics.store import ParquetSink, write_table
+from metrics.store import ParquetSink, write_table, write_run
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
@@ -89,15 +89,22 @@ def test_publish_copies_only_final_tables_and_replaces(tmp_path):
     src, dst = tmp_path / "src", tmp_path / "dst"
     sink = ParquetSink(src)
     write_table(sink, "l1_cal_monthly", build_monthly(tmp_path / "x"), grid_deg=0.01, sort_by=["series"])
-    sink.write("_runs", pd.DataFrame({"lote": ["lote1"]}), ())
+    write_run(sink, "lote1", params={}, tables={"l1_cal_monthly": len(build_monthly(tmp_path / "z"))})
     (src / "_partial_lote1").mkdir()
     (src / "_partial_lote1" / "cache.parquet").write_bytes(b"x")
     (src / "_l2_parts").mkdir()
     (src / "t.tmp").mkdir()
+    with pytest.raises(ValueError, match="temporarias"):
+        publish_metrics.publish(src, dst)
+    (src / "t.tmp").rmdir()
     assert publish_metrics.publish(src, dst) == ["_runs", "l1_cal_monthly"]
     assert sorted(p.name for p in dst.iterdir()) == ["_runs", "l1_cal_monthly"]
     # republicar substitui sem deixar sobras
     write_table(sink, "l1_cal_monthly", build_monthly(tmp_path / "y").iloc[:4], grid_deg=0.01)
+    with pytest.raises(ValueError, match="incompleta"):
+        publish_metrics.publish(src, dst)
+    assert len(ParquetSink(dst).read("l1_cal_monthly")) > 4
+    write_run(sink, "lote1", params={}, tables={"l1_cal_monthly": 4})
     publish_metrics.publish(src, dst)
     assert len(ParquetSink(dst).read("l1_cal_monthly")) == 4
     assert sorted(p.name for p in dst.iterdir()) == ["_runs", "l1_cal_monthly"]
@@ -107,5 +114,5 @@ def test_publish_errors(tmp_path):
     with pytest.raises(FileNotFoundError, match="inexistente"):
         publish_metrics.publish(tmp_path / "nada", tmp_path / "d")
     (tmp_path / "vazia").mkdir()
-    with pytest.raises(ValueError, match="nenhuma tabela"):
+    with pytest.raises(ValueError, match="falta _runs"):
         publish_metrics.publish(tmp_path / "vazia", tmp_path / "d")

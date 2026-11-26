@@ -14,7 +14,7 @@ Dois terminais:
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py                    # dados simulados (test/mock_data/)
-# .venv/bin/python main.py --data database    # base de dados do pipeline (ainda não ligada)
+# .venv/bin/python main.py --data database    # Parquet publicado; funcionalidades parciais
 
 # 2. frontend (Vite, http://localhost:5173) — encaminha /api para o backend
 cd frontend
@@ -24,3 +24,5 @@ npm run dev
 
 Contrato da API: [spec/api/frontend-backend.md](spec/api/frontend-backend.md).
 Dados reais da Drive: ver [data/README.md](data/README.md).
+
+Operação sem subscrições pagas, medições e publicação local: [data/OPERACAO_GRATUITA.md](data/OPERACAO_GRATUITA.md).

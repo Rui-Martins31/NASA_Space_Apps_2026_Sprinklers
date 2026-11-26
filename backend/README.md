@@ -28,7 +28,7 @@ listed in `config.METRICS`.
 | `src/circle_geometry.py` | Helpers: box around a circle (handles poles and the 180° meridian), point in box / circle, chunks in a circle |
 | `src/database/__init__.py` | `open_database("mock" \| "database")` and the queries every database answers |
 | `src/database/mock_database.py` | Mock files standing in for the database |
-| `src/database/pipeline_database.py` | The pipeline's database (not connected yet) |
+| `src/database/pipeline_database.py` | Parquet adapter for the supported real-data features |
 | `test/mock_data/` | The mock CSV files ([README](test/mock_data/README.md)) |
 | `test/` | Tests and the scripts that generate the mock data |
 | `deploy/` | Production deployment to Google Cloud Run ([README](deploy/README.md)) |
@@ -77,10 +77,10 @@ unknown endpoint (e.g. `/api/alle`) or a metric not available yet (e.g. `/api/qa
 
 ## Connecting the database
 
-Implement the methods described in `src/database/__init__.py` in
-`src/database/pipeline_database.py`. Each is one range query on `lat`/`lon` (plus month
-or date); the trim to the circle stays in `features.py`, so the database never
-needs to know about circles.
+The Parquet adapter is partially implemented. Set `METRICS_DIR` to the published
+tables; supported additive calendar features use DuckDB. Features requiring
+individual observations or scientifically valid historical aggregation return
+503 until implemented. See [free operation](../data/OPERACAO_GRATUITA.md).
 
 ## Tests
 
