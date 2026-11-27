@@ -1,5 +1,5 @@
 import { FireSimple } from '@phosphor-icons/react'
-import { DATA_START, TODAY, useApp } from '../store'
+import { DATA_END, DATA_START, useApp } from '../store'
 import { useT } from '../i18n'
 
 const RADIUS_STEPS = [25, 50, 100, 300, 500]
@@ -18,7 +18,7 @@ export default function EmptyState({ compact = false }: { compact?: boolean }) {
   const dateTo = useApp((s) => s.dateTo)
 
   const nextRadius = RADIUS_STEPS.find((r) => r > radiusKm)
-  const fullRecord = dateFrom === DATA_START && dateTo === TODAY
+  const fullRecord = dateFrom === DATA_START && dateTo === DATA_END
 
   const retry = (change: () => void) => {
     change()
@@ -51,7 +51,7 @@ export default function EmptyState({ compact = false }: { compact?: boolean }) {
           )}
           {!fullRecord && (
             <button
-              onClick={() => retry(() => useApp.getState().setDates(DATA_START, TODAY))}
+              onClick={() => retry(() => useApp.getState().setDates(DATA_START, DATA_END))}
               className="h-7 rounded-[6px] px-2.5 text-xs text-ember-300 ring-1 ring-ember-500/40 transition-colors duration-150 hover:bg-ember-500/15"
             >
               {t('empty.fullRecord')}

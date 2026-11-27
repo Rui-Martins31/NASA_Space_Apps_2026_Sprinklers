@@ -1,6 +1,6 @@
 # Backend
 
-API implementing [spec/api/frontend-backend.md](../spec/api/frontend-backend.md). Only dependency: Flask.
+API implementing [spec/api/frontend-backend.md](../spec/api/frontend-backend.md).
 
 The backend is a middleman. The pipeline computes the metrics per grid chunk
 (0.01° cells) and stores them in a database; the backend asks the database for
@@ -40,9 +40,9 @@ cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-.venv/bin/python main.py                     # mock data (default)
+.venv/bin/python main.py                     # restored MODIS data when data/metrics exists
 .venv/bin/python main.py --data database     # the pipeline's database
-BACKEND_DATA=database .venv/bin/python main.py   # same, via environment variable
+BACKEND_DATA=mock .venv/bin/python main.py   # explicit mock mode
 ```
 
 `--mock-dir <folder>` serves a different set of mock CSV files.

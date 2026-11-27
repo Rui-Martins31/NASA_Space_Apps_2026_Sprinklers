@@ -8,11 +8,10 @@ import { fetchMetric, MetricMissing, type MetricResponse } from './api/metrics'
 import { DEFAULT_SELECTION } from './lib/metricsCatalog'
 import type { AnomalyEntry, AreaQuery, CalendarEntry, Hotspot, Place, View } from './types'
 
-const today = new Date().toISOString().slice(0, 10)
-
 /** First day of the satellite record (MODIS Terra). */
 export const DATA_START = '2000-11-01'
-export const TODAY = today
+/** Last complete day in the published MODIS lote 1 archive. */
+export const DATA_END = '2025-12-31'
 export const MAX_MAP_POINTS = 5000
 
 export type CalendarScale = 'absolute' | 'relative' | 'anomaly'
@@ -115,7 +114,7 @@ export const useApp = create<AppState>((set, get) => ({
   place: null,
   radiusKm: 50,
   dateFrom: DATA_START,
-  dateTo: today,
+  dateTo: DATA_END,
 
   status: 'idle',
   hotspotTotal: null,

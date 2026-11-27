@@ -4,7 +4,7 @@ The backend is a middleman: it asks the database for the chunks around the
 requested circle, keeps the ones inside it and passes the result on. The
 metrics themselves are computed by the pipeline.
 
-Run:   python main.py                   (mock data, test/mock_data/*.csv)
+Run:   python main.py                   (restored metrics when available; otherwise mock)
        python main.py --data database   (the pipeline's database)
        BACKEND_DATA=database python main.py
 """
@@ -191,7 +191,7 @@ def parse_arguments():
         "--data",
         choices=config.DATA_OPTIONS,
         default=config.DATA,
-        help="mock = CSV files, database = the pipeline's database (default: $BACKEND_DATA or mock)"
+        help="mock = CSV files, database = the pipeline's database (default: $BACKEND_DATA or restored metrics when present)"
     )
     parser.add_argument(
         "--mock-dir",

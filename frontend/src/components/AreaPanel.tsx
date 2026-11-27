@@ -3,7 +3,7 @@ import NumberFlow from '@number-flow/react'
 import { ArrowRight, CircleNotch, Info } from '@phosphor-icons/react'
 import clsx from 'clsx'
 import { useEffect, useState, type ReactNode } from 'react'
-import { DATA_START, TODAY, useApp } from '../store'
+import { DATA_END, DATA_START, useApp } from '../store'
 import DatePicker from './DatePicker'
 import EmptyState, { totalHotspots } from './EmptyState'
 import { currentVsMean, fmt, referenceMeans, summary } from '../lib/stats'
@@ -18,8 +18,8 @@ function minusYears(iso: string, years: number) {
 }
 
 const RANGES: { label: TKey; from: () => string }[] = [
-  { label: 'range.12m', from: () => minusYears(TODAY, 1) },
-  { label: 'range.5y', from: () => minusYears(TODAY, 5) },
+  { label: 'range.12m', from: () => minusYears(DATA_END, 1) },
+  { label: 'range.5y', from: () => minusYears(DATA_END, 5) },
   { label: 'range.all', from: () => DATA_START },
 ]
 
@@ -136,11 +136,11 @@ export default function AreaPanel() {
         <Label>{t('panel.period')}</Label>
         <div className="grid grid-cols-2 gap-2">
           <DatePicker label={t('panel.from')} value={dateFrom} min={DATA_START} max={dateTo} onChange={(v) => setDates(v, dateTo)} />
-          <DatePicker label={t('panel.to')} value={dateTo} min={dateFrom} max={TODAY} onChange={(v) => setDates(dateFrom, v)} />
+          <DatePicker label={t('panel.to')} value={dateTo} min={dateFrom} max={DATA_END} onChange={(v) => setDates(dateFrom, v)} />
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {RANGES.map((r) => (
-            <Chip key={r.label} active={dateFrom === r.from() && dateTo === TODAY} onClick={() => setDates(r.from(), TODAY)}>
+            <Chip key={r.label} active={dateFrom === r.from() && dateTo === DATA_END} onClick={() => setDates(r.from(), DATA_END)}>
               {t(r.label)}
             </Chip>
           ))}
