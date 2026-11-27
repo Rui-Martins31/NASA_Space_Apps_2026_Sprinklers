@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: firecal-modis
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /
+    envVars:
+      - key: BACKEND_DATA
+        value: postgres
+      - key: DATABASE_URL
+        sync: false

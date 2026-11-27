@@ -9,13 +9,16 @@ HOST = "127.0.0.1"
 PORT = 8080
 
 # --- Data ---------------------------------------------------------------------
-# "mock" = the CSV files in MOCK_DATA_DIR, "database" = the pipeline's database.
+# "mock" = fixture CSV, "database" = local Parquet, "postgres" = hosted SQL.
 # Chosen with `python main.py --data ...` or BACKEND_DATA. A restored local
 # metrics archive is used by default when present.
-DATA_OPTIONS  = ("mock", "database")
+DATA_OPTIONS  = ("mock", "database", "postgres")
 DEFAULT_METRICS_DIR = Path(__file__).resolve().parents[2] / "data" / "metrics"
 METRICS_DIR = Path(os.environ.get("METRICS_DIR", DEFAULT_METRICS_DIR))
-DATA = os.environ.get("BACKEND_DATA", "database" if (METRICS_DIR / "_runs").is_dir() else "mock")
+DATA = os.environ.get("BACKEND_DATA") or (
+    "postgres" if os.environ.get("DATABASE_URL") else
+    "database" if (METRICS_DIR / "_runs").is_dir() else "mock"
+)
 MOCK_DATA_DIR = Path(__file__).parent.parent / "test" / "mock_data"
 
 # Mock CSV files: one file per database table.

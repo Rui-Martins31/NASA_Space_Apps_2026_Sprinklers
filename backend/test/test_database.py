@@ -32,8 +32,8 @@ class OpenDatabaseTest(unittest.TestCase):
                 PipelineDatabase(empty)
 
     def test_unknown_option(self):
-        with self.assertRaisesRegex(ValueError, "mock, database"):
-            open_database("postgres")
+        with self.assertRaisesRegex(ValueError, "mock, database, postgres"):
+            open_database("invalid")
 
 
 class MockDataTest(unittest.TestCase):

@@ -39,7 +39,7 @@ from .. import config
 
 
 def open_database(kind, mock_dir=config.MOCK_DATA_DIR):
-    """kind is "mock" (CSV files in mock_dir) or "database" (the pipeline's database)."""
+    """Open mock CSV, local Parquet, or hosted PostgreSQL-compatible data."""
     if kind == "mock":
         from .mock_database import MockDatabase
         return MockDatabase.from_dir(mock_dir)
@@ -47,5 +47,9 @@ def open_database(kind, mock_dir=config.MOCK_DATA_DIR):
     if kind == "database":
         from .pipeline_database import PipelineDatabase
         return PipelineDatabase()
+
+    if kind == "postgres":
+        from .postgres_database import PostgresDatabase
+        return PostgresDatabase()
 
     raise ValueError(f"unknown data option {kind!r}; choose one of: {', '.join(config.DATA_OPTIONS)}")
