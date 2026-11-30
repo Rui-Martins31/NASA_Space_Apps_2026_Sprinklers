@@ -1,7 +1,11 @@
 """Import validated lote 1 MODIS metrics into PostgreSQL-compatible storage.
 
-Usage: DATABASE_URL=... python backend/import_modis_postgres.py [data/metrics]
+Usage: DATABASE_URL=... python data/pipeline/scripts/import_modis_postgres.py [data/metrics]
 The source Parquet remains local. Imports resume at the last completed year.
+Needs duckdb and psycopg[binary].
+
+The backend reads these tables (backend/src/config.py POSTGRES_TABLES): a
+change to their names or columns here must be made there too.
 """
 
 import os
@@ -11,8 +15,6 @@ from pathlib import Path
 
 import duckdb
 import psycopg
-
-from src.database.pipeline_database import PipelineDatabase
 
 
 SCHEMA = """
@@ -39,6 +41,18 @@ CREATE TABLE IF NOT EXISTS modis_publication (
   start_month INTEGER NOT NULL, end_month INTEGER NOT NULL
 );
 """
+
+
+def check_source(source):
+    """Refuse to import an incomplete publication: every table present, and lote 1 recorded as completed."""
+    for table in ('l1_cal_monthly', 'l1_cal_daily', 'l1_meta_month_validity', '_runs'):
+        folder = source / table
+        if not folder.is_dir() or not next(folder.rglob('*.parquet'), None):
+            raise FileNotFoundError(f'missing Parquet table: {folder}')
+    runs_path = (source / '_runs' / '**' / '*.parquet').as_posix()
+    with duckdb.connect() as con:
+        if not con.execute("SELECT 1 FROM read_parquet(?) WHERE lote = 'lote1'", [runs_path]).fetchall():
+            raise ValueError('lote1 has not completed; refusing incomplete data')
 
 
 def export_year(con, source, table, year, destination):
@@ -81,8 +95,8 @@ def import_csv(connection, table, columns, csv_path, year, expected):
 
 
 def main():
-    source = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / 'data' / 'metrics').resolve()
-    PipelineDatabase(source)  # refuse an incomplete lote 1 publication
+    source = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / 'data' / 'metrics').resolve()
+    check_source(source)
     url = os.environ.get('DATABASE_URL')
     if not url:
         raise SystemExit('Set DATABASE_URL to a hosted PostgreSQL connection string')

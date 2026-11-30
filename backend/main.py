@@ -4,9 +4,9 @@ The backend is a middleman: it asks the database for the chunks around the
 requested circle, keeps the ones inside it and passes the result on. The
 metrics themselves are computed by the pipeline.
 
-Run:   python main.py                   (restored metrics when available; otherwise mock)
-       python main.py --data database   (the pipeline's database)
-       BACKEND_DATA=database python main.py
+Run:   python main.py                   (hosted database when DATABASE_URL is set; otherwise mock)
+       python main.py --data mock       (mock data even when DATABASE_URL is set)
+       BACKEND_DATA=mock python main.py
 """
 
 import argparse
@@ -17,8 +17,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 from pathlib import Path
 
 from src import config, features
-from src.database import open_database
-from src.database.pipeline_database import DataUnavailable
+from src.database import DataUnavailable, open_database
 from src.query_validation import parse_query, parse_query_string
 
 
@@ -191,7 +190,7 @@ def parse_arguments():
         "--data",
         choices=config.DATA_OPTIONS,
         default=config.DATA,
-        help="mock = CSV files, database = the pipeline's database (default: $BACKEND_DATA or restored metrics when present)"
+        help="mock = CSV files, postgres = the hosted database (default: $BACKEND_DATA, else postgres when $DATABASE_URL is set, else mock)"
     )
     parser.add_argument(
         "--mock-dir",

@@ -46,21 +46,8 @@ O script exige `_runs` com `lote1`, recusa pastas `.tmp`/`.old`, valida os núme
 
 ## Servir e partilhar
 
-Instalar Python e Node.js LTS no computador da equipa. A partir da raiz do projeto:
+O backend já não lê o Parquet local: os dados reais são importados uma vez para a base de dados alojada (TiDB) com `data/pipeline/scripts/import_modis_postgres.py`, e o backend lê-os de lá (`DATABASE_URL`). Ver [backend/README.md](../backend/README.md#hosted-database).
 
-```powershell
-python -m pip install -r backend/requirements.txt
-cd frontend
-npm ci
-npm run build
-cd ../backend
-$env:BACKEND_DATA = 'database'
-$env:METRICS_DIR = (Resolve-Path ../data/metrics).Path
-python -m waitress --listen=127.0.0.1:8080 deploy.wsgi:app
-```
-
-Abrir `http://127.0.0.1:8080` e testar antes de partilhar. Com `cloudflared` instalado, noutro terminal executar `cloudflared tunnel --url http://127.0.0.1:8080` e partilhar o endereço HTTPS temporário apresentado. O [Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) é para testes, não garante disponibilidade e o endereço muda. O computador tem de permanecer ligado. Confirmar sempre as condições atuais do serviço antes de o usar; não ativar subscrições pagas. Dados e API ficam publicamente acessíveis enquanto o túnel estiver ativo.
-
-O backend real oferece atualmente calendário e algumas métricas aditivas, apenas para meses completos com cobertura conhecida da série `combined`. Outros pedidos, incluindo anomalias e hotspots/CSV, devolvem 503 com explicação; as tabelas métricas agregadas não contêm observações individuais. Os cálculos históricos e de harmonização de uma área precisam de implementação e validação próprios. O frontend usa o calendário quando a resposta combinada não está disponível. Fora da cobertura, escolher datas suportadas; não se preenche com zeros.
+O backend real oferece atualmente calendário e algumas métricas aditivas, apenas para meses completos com cobertura conhecida da série MODIS (`config.DATA_SERIES`). Outros pedidos, incluindo anomalias e hotspots/CSV, devolvem 503 com explicação; as tabelas métricas agregadas não contêm observações individuais. Os cálculos históricos e de harmonização de uma área precisam de implementação e validação próprios. O frontend usa o calendário quando a resposta combinada não está disponível. Fora da cobertura, escolher datas suportadas; não se preenche com zeros.
 
 Para atualizar, parar o backend e o túnel, concluir o pipeline, copiar e publicar uma nova versão, e reiniciar. Para testes sem dados reais, iniciar com `BACKEND_DATA=mock`.

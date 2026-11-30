@@ -9,17 +9,44 @@ HOST = "127.0.0.1"
 PORT = 8080
 
 # --- Data ---------------------------------------------------------------------
-# "mock" = fixture CSV, "database" = local Parquet, "postgres" = hosted SQL.
-# Chosen with `python main.py --data ...` or BACKEND_DATA. A restored local
-# metrics archive is used by default when present.
-DATA_OPTIONS  = ("mock", "database", "postgres")
-DEFAULT_METRICS_DIR = Path(__file__).resolve().parents[2] / "data" / "metrics"
-METRICS_DIR = Path(os.environ.get("METRICS_DIR", DEFAULT_METRICS_DIR))
-DATA = os.environ.get("BACKEND_DATA") or (
-    "postgres" if os.environ.get("DATABASE_URL") else
-    "database" if (METRICS_DIR / "_runs").is_dir() else "mock"
-)
+# "mock" = the CSV files in MOCK_DATA_DIR, "postgres" = the hosted database.
+# Chosen with `python main.py --data ...` or BACKEND_DATA. By default: the
+# hosted database when DATABASE_URL is set, otherwise mock.
+DATA_OPTIONS  = ("mock", "postgres")
+DATABASE_URL  = os.environ.get("DATABASE_URL")  # hosted database; a secret, never in Git
+DATA          = os.environ.get("BACKEND_DATA") or ("postgres" if DATABASE_URL else "mock")
 MOCK_DATA_DIR = Path(__file__).parent.parent / "test" / "mock_data"
+
+# --- Hosted database ----------------------------------------------------------
+# Satellite series in the hosted database. "modis" for the first, smaller
+# batch; "combined" (MODIS + VIIRS) once VIIRS is validated and imported.
+DATA_SERIES = "modis"
+
+# Tables filled by data/pipeline/scripts/import_modis_postgres.py. They hold a single series, so
+# their names start with it ("modis_monthly", ...).
+POSTGRES_TABLES = {
+    name: f"{DATA_SERIES}_{name}"
+    for name in ("monthly", "daily", "month_validity", "publication")
+}
+
+# Features the real data can answer: those built from additive monthly or
+# daily cell-days. Every other feature answers 503.
+REAL_DATA_FEATURES = {
+    "calendar",
+    "cal_01", "cal_02", "cal_03", "cal_04", "cal_05", "cal_06",
+    "cal_07", "cal_08", "cal_10", "cal_11",
+    "esp_01", "esp_02", "esp_03", "esp_06",
+}
+
+# Why a request on real data answers 503.
+ERROR_FEATURE_NO_REAL_DATA = ("{feature}: unavailable for real data; required observations "
+                              "or scientifically valid area aggregation are not connected")
+ERROR_METRIC_NO_REAL_DATA  = "{metric}: unavailable for real data"
+ERROR_MONTH_COVERAGE       = "{series} has missing, partial or unknown coverage in {year:04d}-{month:02d}"
+ERROR_NO_COVERAGE          = "no complete {series} coverage"
+ERROR_NO_HOTSPOTS          = "individual detections are not present in the published metrics"
+ERROR_NO_MEANS             = "historical reference series are not connected"
+ERROR_IMPORT_INCOMPLETE    = "{series} database import has not completed"
 
 # Mock CSV files: one file per database table.
 MOCK_HOTSPOTS_FILE     = "hotspots.csv"

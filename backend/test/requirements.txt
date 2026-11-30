@@ -1,0 +1,4 @@
+# Running the tests only (never deployed): the backend's requirements plus the
+# in-memory database test_postgres_database.py runs the hosted database's SQL on.
+-r ../requirements.txt
+duckdb>=1.0

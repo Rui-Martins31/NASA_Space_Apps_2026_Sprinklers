@@ -26,11 +26,9 @@ listed in `config.METRICS`.
 | `src/query_validation.py` | Checks the request body / query string |
 | `src/features.py` | One function per API feature: query the box, trim to the circle, combine chunks |
 | `src/circle_geometry.py` | Helpers: box around a circle (handles poles and the 180° meridian), point in box / circle, chunks in a circle |
-| `src/database/__init__.py` | `open_database("mock" \| "database" \| "postgres")` and the queries every database answers |
+| `src/database/__init__.py` | `open_database("mock" \| "postgres")` and the queries every database answers |
 | `src/database/mock_database.py` | Mock files standing in for the database |
-| `src/database/pipeline_database.py` | Parquet adapter for the supported real-data features |
-| `src/database/postgres_database.py` | Hosted PostgreSQL-compatible adapter for published MODIS metrics |
-| `import_modis_postgres.py` | Resumable import of validated lote 1 metrics |
+| `src/database/postgres_database.py` | The hosted database (TiDB): the real data, MODIS lote 1 for now |
 | `test/mock_data/` | The mock CSV files ([README](test/mock_data/README.md)) |
 | `test/` | Tests and the scripts that generate the mock data |
 | `deploy/` | Production deployment to Google Cloud Run ([README](deploy/README.md)) |
@@ -42,10 +40,13 @@ cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-.venv/bin/python main.py                     # restored MODIS data when data/metrics exists
-.venv/bin/python main.py --data database     # the pipeline's database
-BACKEND_DATA=mock .venv/bin/python main.py   # explicit mock mode
+.venv/bin/python main.py                                 # mock data
+DATABASE_URL='<connection string>' .venv/bin/python main.py   # the hosted database (real data)
 ```
+
+The real data lives only in the hosted database: the full dataset is too big
+for a laptop. Day-to-day work and the tests use the mock data; with
+`DATABASE_URL` set, `--data mock` still forces mock.
 
 `--mock-dir <folder>` serves a different set of mock CSV files.
 
@@ -82,7 +83,8 @@ unknown endpoint (e.g. `/api/alle`) or a metric not available yet (e.g. `/api/qa
 Create a **PostgreSQL-compatible** TiDB Cloud Starter instance. The MySQL-compatible
 instance has a different protocol and will not work with this adapter. Copy its
 TLS connection string into `DATABASE_URL` locally; keep it out of Git. Then run
-`python backend/import_modis_postgres.py` from the repository root. The importer
+`python data/pipeline/scripts/import_modis_postgres.py` from the repository root
+(it is a data step, not part of the deployed backend). The importer
 reads the validated lote 1 Parquet, copies one year at a time, verifies row
 counts, and resumes after completed years. It publishes the dataset only when
 all years, validity rows, and indexes are present. The import requires this PC
@@ -92,10 +94,11 @@ The root [Dockerfile](../Dockerfile) builds the frontend and backend in one
 image. [render.yaml](../render.yaml) describes a free Render web service.
 Connect the repository in Render and set `DATABASE_URL` there as a secret. The
 frontend calls the backend at the same HTTPS origin; the backend queries TiDB.
-Set `BACKEND_DATA=postgres` to use it outside Render. Locally, without that
-setting or `DATABASE_URL`, the restored Parquet remains the default.
+Anywhere else, setting `DATABASE_URL` is enough; without it the backend serves
+mock data.
 
-This publication contains MODIS cell-day metrics from lote 1 only. The schema
+This publication contains MODIS cell-day metrics from lote 1 only
+(`config.DATA_SERIES`). The schema
 can gain VIIRS and later lots after their source files and coverage have been
 validated. Raw source files stay in the source archive, not in the serving SQL
 database. Features requiring individual detections or unsupported aggregation
@@ -104,5 +107,6 @@ return 503 until the corresponding data and computation are connected.
 ## Tests
 
 ```bash
+.venv/bin/pip install -r test/requirements.txt   # once: adds what only the tests need
 .venv/bin/python -m unittest discover test
 ```

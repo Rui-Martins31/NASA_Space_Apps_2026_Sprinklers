@@ -25,15 +25,9 @@ class OpenDatabaseTest(unittest.TestCase):
                                         "hotspots.csv, chunk_counts.csv, chunk_means.csv, chunk_metrics.csv.gz"):
                 open_database("mock", mock_dir=empty)
 
-    def test_pipeline_database_requires_published_files(self):
-        from src.database.pipeline_database import PipelineDatabase
-        with tempfile.TemporaryDirectory() as empty:
-            with self.assertRaisesRegex(FileNotFoundError, "missing Parquet"):
-                PipelineDatabase(empty)
-
     def test_unknown_option(self):
-        with self.assertRaisesRegex(ValueError, "mock, database, postgres"):
-            open_database("invalid")
+        with self.assertRaisesRegex(ValueError, "mock, postgres"):
+            open_database("database")  # the local Parquet option was removed
 
 
 class MockDataTest(unittest.TestCase):

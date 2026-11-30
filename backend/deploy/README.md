@@ -12,7 +12,7 @@ backend/ ──gcloud builds submit──▶ Cloud Build ──image──▶ Ar
 | File | What it does |
 |---|---|
 | `Dockerfile` | The image: Python 3.12, the requirements, the code and `test/mock_data/`, run by gunicorn |
-| `wsgi.py` | Production entry point; picks mock or database from `BACKEND_DATA` |
+| `wsgi.py` | Production entry point; picks mock or postgres from `BACKEND_DATA` |
 | `requirements.txt` | The backend's requirements plus gunicorn (production only) |
 | `cloudbuild.yaml` | Tells Cloud Build to build with `deploy/Dockerfile` |
 | `.gcloudignore` | What gets left out of the upload (`.venv`, caches, `.env`) |
@@ -81,7 +81,7 @@ The project, region, service name, data source, memory and instance cap live in
 only, never secrets). Set `GCP_PROJECT` there once and nobody needs
 `gcloud config set project`. To change a setting for one run only, set an
 environment variable with the same name, e.g.
-`BACKEND_DATA=database backend/deploy/deploy.sh`.
+`BACKEND_DATA=mock backend/deploy/deploy.sh`.
 
 ### Windows PowerShell
 

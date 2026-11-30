@@ -1,7 +1,7 @@
-"""Read the pipeline's per-chunk data: from the real database, or from mock CSV files.
+"""Read the pipeline's per-chunk data: from the hosted database, or from mock CSV files.
 
     mock_database.py      CSV files in test/mock_data/ standing in for the database
-    pipeline_database.py  the pipeline's database (not connected yet)
+    postgres_database.py  the hosted database (TiDB), filled by data/pipeline/scripts/import_modis_postgres.py
 
 Both answer the same questions, about a lat/lon box
 (see circle_geometry.bounding_box; lon_min > lon_max means the box wraps around 180°):
@@ -38,15 +38,15 @@ database only ever needs range queries on lat and lon.
 from .. import config
 
 
+class DataUnavailable(Exception):
+    """The requested result cannot be supported by the published data (the API answers 503)."""
+
+
 def open_database(kind, mock_dir=config.MOCK_DATA_DIR):
-    """Open mock CSV, local Parquet, or hosted PostgreSQL-compatible data."""
+    """kind is "mock" (CSV files in mock_dir) or "postgres" (the hosted database)."""
     if kind == "mock":
         from .mock_database import MockDatabase
         return MockDatabase.from_dir(mock_dir)
-
-    if kind == "database":
-        from .pipeline_database import PipelineDatabase
-        return PipelineDatabase()
 
     if kind == "postgres":
         from .postgres_database import PostgresDatabase
