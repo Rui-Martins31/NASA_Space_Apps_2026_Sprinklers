@@ -1,8 +1,8 @@
-"""Cadeia completa 02 -> 03 -> 04 -> 05 -> 06 -> 07 -> 08 sobre dados `processed/` sinteticos.
+"""Full chain 02 -> 03 -> 04 -> 05 -> 06 -> 07 -> 08 on synthetic `processed/` data.
 
-Cada notebook ja tem testes proprios, mas com entradas L1 escritas a mao. Aqui cada notebook le o que o
-anterior REALMENTE gravou, para apanhar incompatibilidades de esquema, particoes, tipos ou nomes entre
-notebooks. Os valores sao poucos e pequenos; o objetivo e a cadeia correr sem erro e ser consistente.
+Each notebook already has its own tests, but with hand-written L1 inputs. Here each notebook reads what the
+previous one ACTUALLY saved, to catch schema, partition, type or name mismatches between
+notebooks. The values are few and small; the goal is for the chain to run without errors and be consistent.
 """
 import ast
 import contextlib
@@ -39,7 +39,7 @@ def tagged_cells(key):
         plain.append(source)
         if source.startswith("# cell: "):
             cells.append((source.splitlines()[0][len("# cell: "):], source))
-    # notebook 03 nao tem etiquetas: todas as celulas depois do bootstrap, por ordem
+    # notebook 03 has no tags: all the cells after the bootstrap, in order
     return cells or [(f"cell{i}", source) for i, source in enumerate(plain) if i > 0]
 
 
@@ -52,13 +52,13 @@ def make_processed(root):
             rows = []
             for i, day in enumerate(days):
                 d = day.strftime("%Y-%m-%d")
-                rows.append((CELL_A, d, "h"))                                   # cobertura global diaria completa
+                rows.append((CELL_A, d, "h"))                                   # complete daily global coverage
                 if i % step == 0:
                     rows.append((CELL_B, d, "n"))
                 if day.month == 1 and year in (2019, 2021):
                     rows.append((CELL_C, d, "h"))
                 if i % 17 == 0:
-                    rows.append((CELL_B, d, "l"))                               # baixa confianca: nao elegivel
+                    rows.append((CELL_B, d, "l"))                               # low confidence: not eligible
             dates = [r[1] for r in rows]
             frame = pd.DataFrame(dict(
                 country="Testland", source_file=f"{sensor}_{year}_Testland.csv", instrument=instrument,
@@ -115,7 +115,7 @@ def test_every_notebook_registers_its_run_last_and_leaves_no_temp_folders(chain)
     assert (runs["grid_deg"] == GRID).all()
     for _, row in runs.iterrows():
         for name in json.loads(row["tables"]):
-            assert sink.exists(name), f"{row['lote']} registou {name} mas a tabela nao existe"
+            assert sink.exists(name), f"{row['lote']} recorded {name} but the table does not exist"
     assert not [p for p in metrics.rglob("*") if p.name.endswith((".tmp", ".old"))]
 
 
@@ -126,8 +126,8 @@ def test_l1_tables_have_the_cell_schema_and_expected_cells(chain):
     assert "partial" not in monthly.columns and "country" not in monthly.columns
     cells = {int(cell_key([lat], [lon], GRID)[0]) for lat, lon in (CELL_A, CELL_B, CELL_C)}
     assert set(monthly["cell"]) == cells
-    assert (monthly["cell_days"] > 0).all()                                   # esparso
-    # celula A: um registo por dia => cell_days = dias do mes
+    assert (monthly["cell_days"] > 0).all()                                   # sparse
+    # cell A: one record per day => cell_days = days of the month
     a = monthly[(monthly["cell"] == int(cell_key([CELL_A[0]], [CELL_A[1]], GRID)[0])) & (monthly["series"] == "combined")]
     assert a[(a["year"] == 2020) & (a["month"] == 2)]["cell_days"].tolist() == [29]
     assert sink.read("l1_meta_month_validity")["partial"].dtype == bool
@@ -148,7 +148,7 @@ def test_statistics_notebooks_read_the_real_l1_output(chain):
     his03 = sink.read("l3_his03_anomaly_abs")
     cell_a = int(cell_key([CELL_A[0]], [CELL_A[1]], GRID)[0])
     row = his03[(his03["cell"] == cell_a) & (his03["series"] == "combined") & (his03["year"] == 2020) & (his03["month"] == 1)]
-    # janeiro tem sempre 31 celula-dias na celula A => referencia 31 e anomalia 0 (6 anos validos >= MIN_REF_YEARS)
+    # January always has 31 cell-days in cell A => reference 31 and anomaly 0 (6 valid years >= MIN_REF_YEARS)
     assert row["cell_days"].tolist() == [31] and row["anomaly_abs"].tolist() == [0.0]
     assert sink.read("l4_his01_hist_median")["cell"].nunique() == 3
     assert not sink.read("l3_cal05_total_period").empty and not sink.read("l4_his05_zscore").empty
@@ -186,7 +186,7 @@ def test_queries_by_area_work_on_the_real_published_tables(chain):
     query = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(query)
     near_a = query.area_monthly_series(metrics, "l1_cal_monthly", 10.01, 20.01, 2, "combined")
-    # so a celula A (cobre todos os dias): 365/366 dias por ano somados nos meses
+    # only cell A (covers every day): 365/366 days per year summed over the months
     assert near_a.groupby("year")["cell_days"].sum().to_dict() == {y: (366 if y % 4 == 0 else 365) for y in YEARS}
     big = query.area_monthly_series(metrics, "l1_cal_monthly", 10.03, 20.0, 20, "combined")
-    assert big["n_cells"].max() == 2                                           # A e B, nao C
+    assert big["n_cells"].max() == 2                                           # A and B, not C

@@ -3,9 +3,9 @@
 Afterwards run test/build_mock_chunks.py to rebuild the chunk tables from them.
 
 The data is invented, but shaped like the real record so the app shows
-something recognisable:
+something recognizable:
   - every point is on land, inside a rough outline of mainland Portugal;
-  - background fires are concentrated in the forested centre and north,
+  - background fires are concentrated in the forested center and north,
     and peak in July-September;
   - the large fire events of 2003-2025 are added as dense clusters in the
     right place and month (Pedrogao Grande, Jun 2017; Oct 2017; Monchique 2018;
@@ -53,7 +53,7 @@ PORTUGAL = [
 ]
 
 # Where background fires happen: (lat, lon, spread_km, weight).
-# Forested, mountainous interior of the centre and north burns the most.
+# Forested, mountainous interior of the center and north burns the most.
 REGIONS = [
     (40.10, -8.00, 45, 5),  # Pinhal Interior (Pedrogao, Sertã, Mação)
     (40.30, -7.70, 35, 4),  # Serra da Estrela / Covilhã

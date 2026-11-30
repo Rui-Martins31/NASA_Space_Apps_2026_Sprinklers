@@ -54,7 +54,7 @@ class BoundingBoxTest(unittest.TestCase):
 
 
 class ChunksInCircleTest(unittest.TestCase):
-    """chunks_in_circle counts a row at a time; it must match testing every chunk centre."""
+    """chunks_in_circle counts a row at a time; it must match testing every chunk center."""
 
     SIZE = 0.1  # coarse, so testing every chunk of the box stays fast
 
@@ -74,7 +74,7 @@ class ChunksInCircleTest(unittest.TestCase):
                 self.assertEqual(chunks_in_circle(query, self.SIZE), self.every_chunk(query))
 
     def test_circle_between_chunk_centres(self):
-        # 1 km around a point 5 km from any centre of the 0.1° grid holds no chunk.
+        # 1 km around a point 5 km from any center of the 0.1° grid holds no chunk.
         self.assertEqual(chunks_in_circle({"lat": 38.70, "lon": -9.10, "radius": 1}, self.SIZE), 0)
 
 

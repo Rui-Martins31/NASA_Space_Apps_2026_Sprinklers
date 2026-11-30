@@ -1,4 +1,4 @@
-"""Testes das primitivas partilhadas. CONGELADO: nao alterar."""
+"""Tests of the shared primitives. FROZEN: do not change."""
 import math
 import random
 from fractions import Fraction
@@ -15,7 +15,7 @@ from metrics.common import (
 
 
 def _exact_cell(lat_str, lon_str, g=Fraction(1, 10)):
-    """Oraculo independente: racionais exatos (sem virgula flutuante)."""
+    """Independent oracle: exact rationals (no floating point)."""
     ilat = math.floor((Fraction(lat_str) + 90) / g)
     ilon = math.floor((Fraction(lon_str) + 180) / g)
     return min(ilat, int(180 / g) - 1), min(ilon, int(360 / g) - 1)
@@ -23,11 +23,11 @@ def _exact_cell(lat_str, lon_str, g=Fraction(1, 10)):
 
 @pytest.mark.parametrize("lat,lon,expected", [
     (-90.0, -180.0, (0, 0)),
-    (90.0, 180.0, (1799, 3599)),        # extremos pertencem a ultima celula
+    (90.0, 180.0, (1799, 3599)),        # the extremes belong to the last cell
     (0.0, 0.0, (900, 1800)),
-    (-0.05, -0.05, (899, 1799)),        # negativos
+    (-0.05, -0.05, (899, 1799)),        # negative
     (10.1, -6.2, (1001, 1738)),
-    (-89.9, 179.9, (1, 3599)),          # fronteira onde floor((lat+90)/0.1) falha
+    (-89.9, 179.9, (1, 3599)),          # boundary where floor((lat+90)/0.1) fails
 ])
 def test_cell_ids_known_values(lat, lon, expected):
     ilat, ilon = cell_ids([lat], [lon])
@@ -35,7 +35,7 @@ def test_cell_ids_known_values(lat, lon, expected):
 
 
 def test_naive_floor_fails_where_cell_ids_is_exact():
-    """Regressao: a versao ingenua erra em -89.9 (devia ser 1, da 0)."""
+    """Regression: the naive version gets -89.9 wrong (should be 1, gives 0)."""
     naive = math.floor((-89.9 + 90) / GRID_DEG)
     assert naive == 0
     assert int(cell_ids([-89.9], [0.0])[0][0]) == 1
@@ -82,11 +82,11 @@ def test_eligible_truth_table():
     rows = [
         {"type": 0, "confidence_class": "h"},     # sim
         {"type": 0, "confidence_class": "n"},     # sim
-        {"type": 0, "confidence_class": "l"},     # nao: confianca baixa
-        {"type": 2, "confidence_class": "h"},     # nao: fonte estatica
-        {"type": 3, "confidence_class": "n"},     # nao: offshore
-        {"type": pd.NA, "confidence_class": "h"}, # nao: tipo desconhecido
-        {"type": 0, "confidence_class": pd.NA},   # nao: classe desconhecida
+        {"type": 0, "confidence_class": "l"},     # no: low confidence
+        {"type": 2, "confidence_class": "h"},     # no: static source
+        {"type": 3, "confidence_class": "n"},     # no: offshore
+        {"type": pd.NA, "confidence_class": "h"}, # no: unknown type
+        {"type": 0, "confidence_class": pd.NA},   # no: unknown class
     ]
     mask = eligible(make_df(rows))
     assert mask.tolist() == [True, True, False, False, False, False, False]
@@ -117,7 +117,7 @@ def test_build_processed_has_contract_schema_and_dtypes():
     assert list(df.columns) == list(PROCESSED_COLUMNS)
     assert str(df["type"].dtype) == "Int8"
     assert df["acq_datetime_utc"].iloc[0] == pd.Timestamp("2020-01-01 08:14", tz="UTC")
-    assert pd.isna(df["acq_datetime_utc"].iloc[1])      # hora invalida => NaT
+    assert pd.isna(df["acq_datetime_utc"].iloc[1])      # invalid time => NaT
 
 
 def test_check_processed_schema_reports_missing_columns():
@@ -127,7 +127,7 @@ def test_check_processed_schema_reports_missing_columns():
 
 def test_parse_dates_invalid_becomes_nat():
     from metrics.common import parse_dates
-    out = parse_dates(["2020-02-29", "2021-02-29", "2020-13-01", "lixo", None])
+    out = parse_dates(["2020-02-29", "2021-02-29", "2020-13-01", "garbage", None])
     assert out.notna().tolist() == [True, False, False, False, False]
     assert out.iloc[0] == pd.Timestamp("2020-02-29")
 

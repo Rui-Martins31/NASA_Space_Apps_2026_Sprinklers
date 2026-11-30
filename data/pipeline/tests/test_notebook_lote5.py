@@ -1,13 +1,13 @@
-"""Teste do notebook 06_metrics_lote5.ipynb (por celula), executado com uma "Drive" simulada.
+"""Test of notebook 06_metrics_lote5.ipynb (per cell), run with a simulated "Drive".
 
-Mundo sintetico (2018-2019, um registo por dia e sensor, por isso todos os anos sao validos), grelha 0.01:
-  A (10.05, 20.05): todos os dias, MODIS e VIIRS.
-  B (11.05, 20.05): so em 2018-06-01 e 2019-06-01 (MODIS).
-  C (40.05, -3.05): so em 2018-03-03 (MODIS, Aqua).
-  D (12.05, 20.05): so em 2019-07-07 (VIIRS).
-  E (13.05, 20.05): em 2018-02-02 com type=1 (MODIS; nao elegivel por defeito, entra sem filtro de type).
-  F (50.05, 5.05):  em 2018-04-04 com confianca baixa (MODIS; nunca elegivel).
-As tabelas do L1 escrevem-se com as proprias funcoes do pacote (como o notebook 02 as publica).
+Synthetic world (2018-2019, one record per day and sensor, so every year is valid), 0.01 grid:
+  A (10.05, 20.05): every day, MODIS and VIIRS.
+  B (11.05, 20.05): only on 2018-06-01 and 2019-06-01 (MODIS).
+  C (40.05, -3.05): only on 2018-03-03 (MODIS, Aqua).
+  D (12.05, 20.05): only on 2019-07-07 (VIIRS).
+  E (13.05, 20.05): on 2018-02-02 with type=1 (MODIS; not eligible by default, included without the type filter).
+  F (50.05, 5.05):  on 2018-04-04 with low confidence (MODIS; never eligible).
+The L1 tables are written with the package's own functions (as notebook 02 publishes them).
 """
 import ast
 import contextlib
@@ -47,7 +47,7 @@ def cid(point, grid=0.01):
 
 
 def world():
-    """{(sensor, ano): DataFrame processed} do mundo descrito acima (o `country` nao influencia nada)."""
+    """{(sensor, year): processed DataFrame} of the world described above (`country` has no influence)."""
     out = {}
     for year in (2018, 2019):
         modis, viirs = [], []
@@ -73,7 +73,7 @@ def world():
 
 
 def write_l1(metrics, files, grid=0.01, stats_grid=None):
-    """Tabelas do L1 que o notebook 06 le (as mesmas que o notebook 02 publica)."""
+    """L1 tables that notebook 06 reads (the same ones notebook 02 publishes)."""
     sink = ParquetSink(metrics)
     cov = cal_coverage(global_day_counts(pd.concat(files.values(), ignore_index=True)))
     cell_days = pd.concat([eligible_cell_days(df, grid) for df in files.values()], ignore_index=True)
@@ -103,12 +103,12 @@ def write_drive(root, with_l1=True, files=None, grid=0.01, stats_grid=None):
 
 
 def cells():
-    """{tag: codigo} das celulas de codigo etiquetadas por `# cell: <tag>`, e a de bootstrap (sem etiqueta)."""
+    """{tag: code} of the code cells tagged by `# cell: <tag>`, and the bootstrap one (no tag)."""
     notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
     sources = {}
     code_cells = [c for c in notebook["cells"] if c["cell_type"] == "code"]
     for cell in code_cells:
-        assert cell["outputs"] == [] and cell["execution_count"] is None      # notebook limpo
+        assert cell["outputs"] == [] and cell["execution_count"] is None      # clean notebook
         source = "".join(cell["source"])
         ast.parse(source)
         sources[source.splitlines()[0][len("# cell: "):] if source.startswith("# cell: ") else "bootstrap"] = source
@@ -163,7 +163,7 @@ def test_notebook_is_clean_and_has_the_expected_parameters(tmp_path):
     assert set(source) == {"bootstrap", "params", "defs", "run", "publish", "verify"}
     assert "git clone" in source["bootstrap"] or "git', 'clone'" in source["bootstrap"]
     text = NOTEBOOK.read_text(encoding="utf-8")
-    assert not re.search(r"[A-Za-z]:\\\\|/Users/|C:/", text), "caminho do PC no notebook"
+    assert not re.search(r"[A-Za-z]:\\\\|/Users/|C:/", text), "computer path in the notebook"
     ns = {}
     exec(source["params"], ns)
     assert ns["GRID_DEG"] == 0.01 and ns["STATS_GRID_DEG"] == ns["GRID_DEG"]
@@ -182,7 +182,7 @@ def test_pipeline_tables_values_and_run_registration(tmp_path):
     ns["write_run"] = lambda sink, *a, **k: (seen.append(set(sink.names())), original(sink, *a, **k))[1]
     run(ns, source)
     sink = ParquetSink(metrics)
-    # _runs e a ULTIMA coisa a ser escrita: quando e chamada ja existem as 8 tabelas L5, e ele ainda nao
+    # _runs is the LAST thing written: when it is called the 8 L5 tables already exist, and it does not yet
     assert len(seen) == 1 and TABLES <= seen[0] and "_runs" not in seen[0]
     assert {n for n in sink.names() if n.startswith("l5_")} == TABLES
     assert not list(metrics.rglob("*.tmp")) and not list(metrics.rglob("*.old"))
@@ -194,7 +194,7 @@ def test_pipeline_tables_values_and_run_registration(tmp_path):
     assert params["sensors"] == ["modis", "viirs-jpss1"] and params["years"] == [2018, 2019]
     assert json.loads(runs.tables.iloc[0])["l5_cell_year"] == len(sink.read("l5_cell_year"))
 
-    # l5_cell_year: por celula, esparsa; a celula F (confianca baixa) nunca aparece
+    # l5_cell_year: per cell, sparse; cell F (low confidence) never appears
     cy = sink.read("l5_cell_year")
     assert CELL_COLUMNS | {"series", "year", "n_days"} == set(cy.columns) and "country" not in cy.columns
     got = {(r.cell, r.series, r.year): r.n_days for r in cy.itertuples()}
@@ -210,18 +210,18 @@ def test_pipeline_tables_values_and_run_registration(tmp_path):
     assert (cy.loc[cy.cell == cells_a, ["lat", "lon"]].round(3).drop_duplicates().to_numpy() == [[10.055, 20.055]]).all()
     assert set(cy.series) == {"modis", "viirs", "combined"} and (sink.path("l5_cell_year") / "series=modis").is_dir()
 
-    # ESP-02 (populacao, cell = -1): celulas ativas por serie e ano, calculado a mao no cabecalho do ficheiro
+    # ESP-02 (population, cell = -1): active cells per series and year, computed by hand in the file header
     e2 = sink.read("l5_esp02_active_cells")
     assert is_global(e2).all()
     assert {(r.series, r.year): r.n_active_cells for r in e2.itertuples()} == {
         ("modis", 2018): 3, ("viirs", 2018): 1, ("combined", 2018): 3,
         ("modis", 2019): 2, ("viirs", 2019): 2, ("combined", 2019): 3}
-    # ESP-03 modis 2018: dias por celula [365, 1, 1] -> media 367/3, mediana 1, p90 = 1 + 0.8 * 364 = 292.2
+    # ESP-03 modis 2018: days per cell [365, 1, 1] -> mean 367/3, median 1, p90 = 1 + 0.8 * 364 = 292.2
     r = rows(sink.read("l5_esp03_recurrence"), series="modis", year=2018).iloc[0]
     assert (r.cell, r.n_active_cells, r.median_days, r.max_days) == (GLOBAL_CELL, 3, 1.0, 365)
     assert r.mean_days == pytest.approx(367 / 3) and r.p90_days == pytest.approx(292.2)
     assert (r.n_cells_1d, r.n_cells_2_5d, r.n_cells_6_15d, r.n_cells_16plus) == (2, 0, 0, 1)
-    # ESP-06 (populacao sobre todas as celulas): modis A e B em 2 anos, C em 1; viirs A em 2 e D em 1
+    # ESP-06 (population over all cells): modis A and B in 2 years, C in 1; viirs A in 2 and D in 1
     e6 = sink.read("l5_esp06_interannual")
     assert is_global(e6).all()
     m = rows(e6, series="modis").iloc[0]
@@ -231,18 +231,18 @@ def test_pipeline_tables_values_and_run_registration(tmp_path):
     assert (v.n_cells, v.n_cells_2plus_years, v.pct_cells_2plus, v.mean_years_per_cell) == (2, 1, 50.0, 1.5)
     c = rows(e6, series="combined").iloc[0]
     assert (c.n_cells, c.n_cells_2plus_years, c.pct_cells_2plus, c.mean_years_per_cell) == (4, 2, 50.0, 1.5)
-    # ESP-06 por celula: anos validos com atividade
+    # ESP-06 per cell: valid years with activity
     active = sink.read("l5_esp06_cell_years_active")
     assert CELL_COLUMNS | {"series", "n_years_active", "n_years_valid"} == set(active.columns)
     got = {(r.cell, r.series): (r.n_years_active, r.n_years_valid) for r in active.itertuples()}
     assert got[(cells_a, "modis")] == (2, 2) and got[(cells_b, "combined")] == (2, 2)
     assert got[(cells_c, "modis")] == (1, 2) and got[(cells_d, "viirs")] == (1, 2) and len(got) == 9
-    # as populacoes ESP-06 = agregado da tabela por celula
+    # the ESP-06 populations = aggregate of the per-cell table
     for series, n_cells, n_2plus in [("modis", 3, 2), ("viirs", 2, 1), ("combined", 4, 2)]:
         sub = active[active.series == series]
         assert (len(sub), int((sub.n_years_active >= 2).sum())) == (n_cells, n_2plus)
 
-    # ADD-05: por celula e linha global recalculada a partir das somas
+    # ADD-05: per cell and a global row recomputed from the sums
     a5 = sink.read("l5_add05_type_sensitivity")
     assert list(a5.columns[:1]) == ["cell"] and "country" not in a5.columns
     glob = rows(a5, cell=GLOBAL_CELL, year=2018, instrument="MODIS").set_index("variant")
@@ -255,31 +255,31 @@ def test_pipeline_tables_values_and_run_registration(tmp_path):
     assert cell_e.loc["no_type_filter", ["n_eligible", "n_cell_days"]].tolist() == [1, 1]
     assert pd.isna(cell_e.loc["no_type_filter", "delta_cell_days_pct"])                          # default 0 => NA
     assert rows(a5, cell=cells_a, year=2018, instrument="MODIS", variant="default").n_cell_days.iloc[0] == 365
-    assert cid(F) not in set(a5.cell)                                                              # confianca baixa
-    # global = soma das celulas, e o delta global nao e a soma dos deltas
+    assert cid(F) not in set(a5.cell)                                                              # low confidence
+    # global = sum of the cells, and the global delta is not the sum of the deltas
     per_cell = a5[~is_global(a5)].groupby(["year", "instrument", "variant"])[["n_eligible", "n_cell_days"]].sum()
     only_global = a5[is_global(a5)].set_index(["year", "instrument", "variant"])
     assert (only_global[["n_eligible", "n_cell_days"]] == per_cell).all().all()
-    assert len(a5[~is_global(a5)]) % 3 == 0 and len(only_global) % 3 == 0                       # 3 variantes por grupo
-    # QA-05 (global): fevereiro de 2018 do MODIS tem 28 dias, todos com registos; 2 sensores x 24 meses
+    assert len(a5[~is_global(a5)]) % 3 == 0 and len(only_global) % 3 == 0                       # 3 variants per group
+    # QA-05 (global): MODIS February 2018 has 28 days, all with records; 2 sensors x 24 months
     q5 = sink.read("l5_qa05_confirmed_days")
     q = rows(q5, instrument="MODIS", year=2018, month=2).iloc[0]
     assert (q.n_days_expected, q.n_days_confirmed, q.pct_confirmed, q.scope) == (28, 28, 100.0, "global_proxy")
     assert len(q5) == 48
 
-    # ADD-06: por celula e global (soma entre celulas)
+    # ADD-06: per cell and global (sum across cells)
     a6 = sink.read("l5_add06_union_step")
     assert list(a6.columns[:1]) == ["cell"] and "country" not in a6.columns
     ix = a6.set_index(["cell", "year"])
     assert ix.loc[(cells_a, 2018), ["n_months", "sum_modis", "sum_combined"]].tolist() == [12, 365, 365]
     assert ix.loc[(cells_a, 2018), "ratio_combined_modis"] == 1.0
-    assert ix.loc[(cells_d, 2019), ["sum_modis", "sum_combined"]].tolist() == [0, 1]             # so no VIIRS
+    assert ix.loc[(cells_d, 2019), ["sum_modis", "sum_combined"]].tolist() == [0, 1]             # VIIRS only
     assert pd.isna(ix.loc[(cells_d, 2019), "ratio_combined_modis"])
     assert ix.loc[(GLOBAL_CELL, 2018), ["n_months", "sum_modis", "sum_combined"]].tolist() == [12, 367, 367]
     assert ix.loc[(GLOBAL_CELL, 2019), ["n_months", "sum_modis", "sum_combined"]].tolist() == [12, 366, 367]
     assert ix.loc[(GLOBAL_CELL, 2019), "excess_pct"] == pytest.approx(100 / 366)
     assert ix.loc[(GLOBAL_CELL, 2019), "ratio_combined_modis"] == pytest.approx(367 / 366)
-    for year in (2018, 2019):                                                                      # global = soma das celulas
+    for year in (2018, 2019):                                                                      # global = sum of the cells
         cells_y = a6[(a6.year == year) & ~is_global(a6)]
         assert cells_y.sum_modis.sum() == ix.loc[(GLOBAL_CELL, year), "sum_modis"]
         assert cells_y.sum_combined.sum() == ix.loc[(GLOBAL_CELL, year), "sum_combined"]
@@ -289,12 +289,12 @@ def test_each_per_cell_table_is_sorted_and_partitioned_for_the_backend(tmp_path)
     source, metrics, ns = full_run(tmp_path)
     sink = ParquetSink(metrics)
     cy = sink.read("l5_cell_year")
-    for _, group in cy.groupby(["series", "lat_band"]):                  # ordenada por (ilat, ilon) em cada particao
+    for _, group in cy.groupby(["series", "lat_band"]):                  # sorted by (ilat, ilon) in each partition
         pairs = list(zip(group.ilat, group.ilon))
         assert pairs == sorted(pairs)
     assert (sink.path("l5_cell_year") / "series=modis").is_dir()
     assert sorted(p.name for p in (sink.path("l5_esp06_cell_years_active")).iterdir()) == ["series=combined", "series=modis", "series=viirs"]
-    # as tabelas com linha global nao se particionam por lat_band (a faixa da linha global seria NA)
+    # the tables with a global row are not partitioned by lat_band (the global row's band would be NA)
     assert not any(p.is_dir() for p in sink.path("l5_add06_union_step").iterdir())
     assert not any(p.is_dir() for p in sink.path("l5_add05_type_sensitivity").iterdir())
     a6 = sink.read("l5_add06_union_step")
@@ -307,17 +307,17 @@ def test_slicing_into_many_chunks_gives_the_same_tables(tmp_path):
     reference = {n: sink.read(n).sort_values(list(sink.read(n).columns)).reset_index(drop=True)
                  for n in ("l5_add06_union_step", "l5_add05_type_sensitivity", "l5_esp06_cell_years_active")}
     slices_before = sorted((metrics / "_partial_lote5/add06").glob("b*.parquet"))
-    assert [p.stem for p in slices_before] == ["b10_0", "b13_0"]          # A, B, D na faixa 10; C (lat 40) na 13
+    assert [p.stem for p in slices_before] == ["b10_0", "b13_0"]          # A, B, D in band 10; C (lat 40) in 13
     ns["CHUNK_CELLS"] = 2
-    run(ns, source)                                                       # outras fatias, mesmas tabelas
+    run(ns, source)                                                       # other slices, same tables
     stems = {p.stem for p in (metrics / "_partial_lote5/add06").glob("b*.parquet")}
-    assert {"b10_0", "b10_1", "b13_0"} <= stems                           # faixa 10: 3 celulas em fatias de 2
+    assert {"b10_0", "b10_1", "b13_0"} <= stems                           # band 10: 3 cells in slices of 2
     assert json.loads(sink.read("_runs").params.iloc[0])["chunk_cells"] == 2
     for name, expected in reference.items():
         got = sink.read(name)
         pd.testing.assert_frame_equal(got.sort_values(list(got.columns)).reset_index(drop=True), expected, check_dtype=False)
     ix = sink.read("l5_add06_union_step").set_index(["cell", "year"])
-    assert ix.loc[(GLOBAL_CELL, 2019), ["n_months", "sum_modis", "sum_combined"]].tolist() == [12, 366, 367]   # n_months nao se soma
+    assert ix.loc[(GLOBAL_CELL, 2019), ["n_months", "sum_modis", "sum_combined"]].tolist() == [12, 366, 367]   # n_months does not add up
 
 
 def test_resume_by_marker_and_cache_invalidation(tmp_path):
@@ -327,24 +327,24 @@ def test_resume_by_marker_and_cache_invalidation(tmp_path):
     watched = [marker, part / "cell_year_2018.parquet", part / "cell_year_2018.json",
                part / "add06" / next((part / "add06").glob("b*.json")).name]
     stamps = {p: p.stat().st_mtime_ns for p in watched}
-    run(ns, source)                                                       # segundo passe: nada se refaz
+    run(ns, source)                                                       # second pass: nothing is redone
     assert {p: p.stat().st_mtime_ns for p in watched} == stamps
     assert json.loads(marker.read_text())["signature"]["grid_deg"] == 0.01
 
-    (part / "modis_2018/add05.parquet").unlink()                          # parcial apagado => refeito
+    (part / "modis_2018/add05.parquet").unlink()                          # partial deleted => redone
     run(ns, source)
     assert (part / "modis_2018/add05.parquet").exists() and marker.stat().st_mtime_ns != stamps[marker]
-    marker.write_text("{")                                                # marcador invalido => refeito
+    marker.write_text("{")                                                # invalid marker => redone
     run(ns, source)
     assert json.loads(marker.read_text())["sensor"] == "modis"
 
-    stamp = watched[1].stat().st_mtime_ns                                 # FORCE refaz tudo
+    stamp = watched[1].stat().st_mtime_ns                                 # FORCE redoes everything
     ns["FORCE"] = True
     run(ns, source)
     ns["FORCE"] = False
     assert watched[1].stat().st_mtime_ns != stamp
 
-    frame = pd.read_parquet(tmp_path / "processed/modis_2019.parquet")    # fonte alterada => assinatura nova
+    frame = pd.read_parquet(tmp_path / "processed/modis_2019.parquet")    # changed source => new signature
     frame = frame[frame.latitude != B[0]]
     frame.to_parquet(tmp_path / "processed/modis_2019.parquet", index=False)
     write_l1(metrics, {k: pd.read_parquet(tmp_path / f"processed/{k[0]}_{k[1]}.parquet") for k in
@@ -362,7 +362,7 @@ def test_changing_the_grid_invalidates_the_caches_and_rebuilds_the_tables(tmp_pa
     assert cid(A) in set(sink.read("l5_cell_year").cell)
     stale = json.loads((metrics / "_partial_lote5/modis_2018/_done.json").read_text())
     assert stale["grid_deg"] == 0.01
-    write_l1(metrics, world(), grid=0.1)                                  # o L1 tambem tem de estar na nova grelha
+    write_l1(metrics, world(), grid=0.1)                                  # L1 must also be on the new grid
     ns.update(GRID_DEG=0.1, STATS_GRID_DEG=0.1)
     start(ns, source)
     run(ns, source)
@@ -374,7 +374,7 @@ def test_changing_the_grid_invalidates_the_caches_and_rebuilds_the_tables(tmp_pa
     assert set(cy.lat.round(3)) == {10.05, 11.05, 40.05, 12.05}
     a6 = sink.read("l5_add06_union_step").set_index(["cell", "year"])
     assert a6.loc[(GLOBAL_CELL, 2019), ["sum_modis", "sum_combined"]].tolist() == [366, 367]
-    ns.update(GRID_DEG=0.01, STATS_GRID_DEG=0.01)                         # voltar a 0.01 nao mistura grelhas
+    ns.update(GRID_DEG=0.01, STATS_GRID_DEG=0.01)                         # going back to 0.01 does not mix grids
     write_l1(metrics, world(), grid=0.01)
     start(ns, source)
     run(ns, source)
@@ -389,11 +389,11 @@ def test_stats_grid_is_used_by_add06_only(tmp_path):
     sink = ParquetSink(metrics)
     assert set(sink.read("l5_cell_year").cell) == {cid(p) for p in (A, B, C, D)}               # base a 0.01
     a6 = sink.read("l5_add06_union_step")
-    assert set(a6[~is_global(a6)].cell) == {cid(p, 0.1) for p in (A, B, C, D)}                 # estatistica a 0.1
+    assert set(a6[~is_global(a6)].cell) == {cid(p, 0.1) for p in (A, B, C, D)}                 # statistic at 0.1
     assert set(a6[~is_global(a6)].lat.round(3)) == {10.05, 11.05, 12.05, 40.05}
     assert a6.set_index(["cell", "year"]).loc[(GLOBAL_CELL, 2018), "sum_modis"] == 367
     assert json.loads(sink.read("_runs").params.iloc[0])["stats_grid_deg"] == 0.1
-    ns["STATS_GRID_DEG"] = 0.007                                                               # nao e uma grelha valida / multiplo
+    ns["STATS_GRID_DEG"] = 0.007                                                               # not a valid grid / multiple
     with pytest.raises(ValueError):
         start(ns, source)
 
@@ -409,7 +409,7 @@ def test_max_unknown_days_reaches_add06_and_esp06(tmp_path):
     run(ns, source, ("run", "publish"))
     ix = sink.read("l5_add06_union_step").set_index(["cell", "year"])
     assert ix.loc[(cid(A), 2019), "n_months"] == 11 and ix.loc[(GLOBAL_CELL, 2019), "n_months"] == 11
-    assert rows(sink.read("l5_esp06_interannual"), series="modis").iloc[0].n_years_analysed == 1   # 2019 deixa de ser valido
+    assert rows(sink.read("l5_esp06_interannual"), series="modis").iloc[0].n_years_analysed == 1   # 2019 is no longer valid
     ns["MAX_UNKNOWN_DAYS"] = 1
     run(ns, source, ("run", "publish"))
     ix = sink.read("l5_add06_union_step").set_index(["cell", "year"])
@@ -421,12 +421,12 @@ def test_max_unknown_days_reaches_add06_and_esp06(tmp_path):
 def test_missing_inputs_fail_clearly(tmp_path):
     source = cells()
     (tmp_path / "metrics").mkdir()
-    with pytest.raises(AssertionError, match="notebook 01"):                 # sem processed/
+    with pytest.raises(AssertionError, match="notebook 01"):                 # no processed/
         exec(source["defs"], dict(namespace(tmp_path), **_params(source)))
     write_drive(tmp_path)
     ns = namespace(tmp_path)
     exec(source["params"], ns)
-    import shutil                                                           # tabela do L1 em falta: erro claro
+    import shutil                                                           # missing L1 table: clear error
     shutil.rmtree(tmp_path / "metrics/l1_cal_monthly")
     with pytest.raises(FileNotFoundError, match="02_metrics_lote1.*l1_cal_monthly|l1_cal_monthly.*02_metrics_lote1"):
         exec(source["defs"], ns)
@@ -446,10 +446,10 @@ def test_selection_that_matches_nothing_fails_clearly(tmp_path):
     source, metrics, ns = prepare(tmp_path)
     start(ns, source)
     ns["SENSORS"] = {"viirs"}
-    with pytest.raises(ValueError, match="nenhum ficheiro.*viirs-jpss1"):
+    with pytest.raises(ValueError, match="no file.*viirs-jpss1"):
         run(ns, source)
     ns.update(SENSORS={"modis"}, YEARS={1999})
-    with pytest.raises(ValueError, match="nenhum ficheiro selecionado"):
+    with pytest.raises(ValueError, match="no file selected"):
         run(ns, source)
     ns.update(SENSORS={"modis"}, YEARS={2018, 1999})
     with pytest.raises(FileNotFoundError, match="1999"):
@@ -461,7 +461,7 @@ def test_partial_run_one_year_only_counts_processed_years_in_esp06(tmp_path):
     source, metrics, ns = full_run(tmp_path, YEARS={2018})
     sink = ParquetSink(metrics)
     m = rows(sink.read("l5_esp06_interannual"), series="modis").iloc[0]
-    # so 2018 foi processado: 1 ano analisado, nenhuma celula em 2 anos (e nao 2 anos com 0% de recorrencia)
+    # only 2018 was processed: 1 year analyzed, no cell in 2 years (and not 2 years with 0% recurrence)
     assert (m.n_years_analysed, m.n_cells, m.n_cells_2plus_years, m.pct_cells_2plus) == (1, 3, 0, 0.0)
     assert set(sink.read("l5_esp02_active_cells").year) == {2018}
     assert set(sink.read("l5_add06_union_step").year) == {2018}
@@ -470,12 +470,12 @@ def test_partial_run_one_year_only_counts_processed_years_in_esp06(tmp_path):
 def test_partial_run_without_viirs_has_no_combined_and_verification_passes(tmp_path):
     source, metrics, ns = full_run(tmp_path, SENSORS={"modis"}, YEARS={2019})
     sink = ParquetSink(metrics)
-    # 2019 tem tambem VIIRS em processed/: sem ele a serie `combined` seria so MODIS e fica de fora
+    # 2019 also has VIIRS in processed/: without it the `combined` series would be MODIS only and is left out
     assert set(sink.read("l5_esp02_active_cells").series) == {"modis"}
     assert set(sink.read("l5_esp06_interannual").series) == {"modis"}
     assert set(sink.read("l5_cell_year").series) == {"modis"}
     assert sink.read("l5_esp06_interannual").n_years_analysed.tolist() == [1]
-    assert sink.read("l5_add06_union_step").empty                      # ADD-06 precisa de modis e combined
+    assert sink.read("l5_add06_union_step").empty                      # ADD-06 needs modis and combined
     assert set(sink.read("l5_qa05_confirmed_days").instrument) == {"MODIS"}
     assert set(sink.read("l5_qa05_confirmed_days").year) == {2019}
     assert set(sink.read("l5_add05_type_sensitivity").instrument) == {"MODIS"}
@@ -501,7 +501,7 @@ def test_year_without_eligible_cells_does_not_break_consolidation(tmp_path):
     assert sink.read("l5_cell_year").empty and sink.read("l5_esp02_active_cells").empty
     assert sink.read("l5_esp06_cell_years_active").empty and sink.read("l5_add05_type_sensitivity").empty
     e6 = sink.read("l5_esp06_interannual")
-    assert (e6.n_cells == 0).all() and set(e6.cell) <= {GLOBAL_CELL}       # sem celulas: nunca ha recorrencia
+    assert (e6.n_cells == 0).all() and set(e6.cell) <= {GLOBAL_CELL}       # no cells: there is never any recurrence
     assert sink.read("l5_add06_union_step").empty and TABLES <= set(sink.names())
     assert sink.read("_runs").lote.tolist() == ["lote5"]
 
@@ -533,7 +533,7 @@ def test_snpp_files_and_stale_cached_years_never_enter_core_outputs(tmp_path):
     params = json.loads(sink.read("_runs").params.iloc[0])
     assert params["sensors"] == ["modis", "viirs-jpss1"] and params["years"] == [2018, 2019]
     assert (stale / "_done.json").exists() and (metrics / "_partial_lote5/cell_year_1999.parquet").exists()
-    ns["SENSORS"] = None                                                  # None == o mesmo nucleo
+    ns["SENSORS"] = None                                                  # None == the same core
     run(ns, source)
     assert sink.read("l5_cell_year").shape == before["l5_cell_year"].shape
     ns["SENSORS"] = {"viirs-snpp"}
@@ -580,7 +580,7 @@ def test_dates_outside_the_file_year_fail_before_run_is_recorded(tmp_path):
     ns = namespace(tmp_path)
     exec(source["params"], ns)
     start(ns, source)
-    with pytest.raises(AssertionError, match="chaves repetidas"):
+    with pytest.raises(AssertionError, match="repeated keys"):
         run(ns, source)
     assert not (tmp_path / "metrics/_runs").exists()
 
@@ -594,5 +594,5 @@ def test_verification_detects_a_cell_year_that_disagrees_with_the_l1_annual(tmp_
     with pytest.raises(AssertionError, match="CAL-04"):
         run(ns, source, ("verify",))
     write_table(sink, "l1_cal_annual", sink.read("l1_cal_annual").iloc[:-1], grid_deg=0.01)
-    with pytest.raises(AssertionError, match="CAL-04"):                     # celula em falta no L1 tambem falha
+    with pytest.raises(AssertionError, match="CAL-04"):                     # a cell missing from L1 also fails
         run(ns, source, ("verify",))

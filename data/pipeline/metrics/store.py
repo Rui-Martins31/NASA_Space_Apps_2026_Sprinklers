@@ -1,12 +1,12 @@
-"""Escrita e leitura das tabelas de metricas, uma tabela (pasta Parquet) por metrica.
+"""Writing and reading of the metric tables, one table (Parquet folder) per metric.
 
-Substitui os `atomic_write(tabela, METRICS/<nome>.parquet)` dos notebooks. Cada tabela por
-celula leva as colunas `ilat, ilon, lat, lon, lat_band` (derivadas de `cell`), e fica ordenada por
-(ilat, ilon) e particionada por `series` e `lat_band`, para o backend (DuckDB) ler so as faixas
-que um circulo (lat, lon, raio) toca. As linhas globais usam `cell == GLOBAL_CELL` (-1).
+Replaces the notebooks' `atomic_write(table, METRICS/<name>.parquet)`. Each per-cell
+table carries the columns `ilat, ilon, lat, lon, lat_band` (derived from `cell`), and is sorted by
+(ilat, ilon) and partitioned by `series` and `lat_band`, so that the backend (DuckDB) only reads the bands
+that a circle (lat, lon, radius) touches. The global rows use `cell == GLOBAL_CELL` (-1).
 
-Destinos (`Sink`): `ParquetSink` (pastas Parquet; Drive ou disco do backend) e `MemorySink` (testes).
-Sem acesso a rede nem a Drive: o notebook escolhe o `root` do `ParquetSink`.
+Sinks (`Sink`): `ParquetSink` (Parquet folders; Drive or the backend's disk) and `MemorySink` (tests).
+No network or Drive access: the notebook chooses the `ParquetSink` `root`.
 """
 from __future__ import annotations
 
@@ -26,13 +26,13 @@ RUNS_NAME = "_runs"
 RUNS_COLUMNS = ["lote", "run_utc", "grid_deg", "commit", "params", "tables"]
 
 
-# ------------------------------------------------------------------ colunas de celula
+# ------------------------------------------------------------------ cell columns
 def add_cell_columns(df: pd.DataFrame, grid_deg: float = GRID_DEG, cell_col: str = "cell") -> pd.DataFrame:
-    """Devolve uma copia de `df` com `ilat, ilon, lat, lon, lat_band` calculadas a partir de `cell`.
-    Linhas com `cell == GLOBAL_CELL` ficam com NA nestas colunas (e o dtype passa a anulavel).
-    Levanta ValueError se `cell` nao existir ou tiver valores fora da grelha (alem de -1)."""
+    """Return a copy of `df` with `ilat, ilon, lat, lon, lat_band` computed from `cell`.
+    Rows with `cell == GLOBAL_CELL` get NA in these columns (and the dtype becomes nullable).
+    Raises ValueError if `cell` does not exist or has values outside the grid (other than -1)."""
     if cell_col not in df.columns:
-        raise ValueError(f"coluna '{cell_col}' em falta no DataFrame")
+        raise ValueError(f"column '{cell_col}' missing from the DataFrame")
     out = df.copy()
     cell = out[cell_col].to_numpy(dtype="int64")
     is_global = cell == GLOBAL_CELL
@@ -61,8 +61,8 @@ def add_cell_columns(df: pd.DataFrame, grid_deg: float = GRID_DEG, cell_col: str
 
 
 def prepare_table(df: pd.DataFrame, grid_deg: float = GRID_DEG, sort_by=None) -> pd.DataFrame:
-    """Tabela pronta a gravar: colunas de celula (se houver `cell`) e ordenada por (ilat, ilon)
-    seguida de `sort_by` (as restantes colunas-chave). Sem `cell` so ordena por `sort_by`."""
+    """Table ready to save: cell columns (if there is a `cell`) and sorted by (ilat, ilon)
+    followed by `sort_by` (the remaining key columns). Without `cell` it only sorts by `sort_by`."""
     out = add_cell_columns(df, grid_deg) if "cell" in df.columns else df.copy()
     keys = (["ilat", "ilon"] if "cell" in out.columns else []) + [c for c in (sort_by or []) if c in out.columns]
     if keys:
@@ -71,7 +71,7 @@ def prepare_table(df: pd.DataFrame, grid_deg: float = GRID_DEG, sort_by=None) ->
 
 
 def default_partitions(df: pd.DataFrame) -> list[str]:
-    """`series` e `lat_band` quando existem. `lat_band` sai se houver linhas globais (NA)."""
+    """`series` and `lat_band` when they exist. `lat_band` is dropped if there are global rows (NA)."""
     cols = []
     if "series" in df.columns:
         cols.append("series")
@@ -80,9 +80,9 @@ def default_partitions(df: pd.DataFrame) -> list[str]:
     return cols
 
 
-# ------------------------------------------------------------------ destinos
+# ------------------------------------------------------------------ sinks
 class Sink:
-    """Interface minima: gravar uma tabela inteira, le-la, e saber se existe."""
+    """Minimal interface: write a whole table, read it, and tell whether it exists."""
 
     def write(self, name: str, df: pd.DataFrame, partition_cols=()) -> None:
         raise NotImplementedError
@@ -98,19 +98,19 @@ class Sink:
 
 
 def _apply_filters(df: pd.DataFrame, filters) -> pd.DataFrame:
-    """filters = [(coluna, op, valor), ...] em AND; ops: ==, !=, <, <=, >, >=, in."""
+    """filters = [(column, op, value), ...] combined with AND; ops: ==, !=, <, <=, >, >=, in."""
     ops = {"==": lambda s, v: s == v, "!=": lambda s, v: s != v, "<": lambda s, v: s < v,
            "<=": lambda s, v: s <= v, ">": lambda s, v: s > v, ">=": lambda s, v: s >= v,
            "in": lambda s, v: s.isin([v] if isinstance(v, str) else list(v))}
     for col, op, value in filters or []:
         if op not in ops:
-            raise ValueError(f"operador de filtro desconhecido: {op}")
+            raise ValueError(f"unknown filter operator: {op}")
         df = df[ops[op](df[col], value).to_numpy(dtype=bool, na_value=False)]
     return df
 
 
 class MemorySink(Sink):
-    """Guarda as tabelas em memoria (testes). `partitions[name]` regista as colunas de particao."""
+    """Keeps the tables in memory (tests). `partitions[name]` records the partition columns."""
 
     def __init__(self):
         self.tables: dict[str, pd.DataFrame] = {}
@@ -122,7 +122,7 @@ class MemorySink(Sink):
 
     def read(self, name, columns=None, filters=None):
         if name not in self.tables:
-            raise FileNotFoundError(f"tabela '{name}' nao existe")
+            raise FileNotFoundError(f"table '{name}' does not exist")
         df = _apply_filters(self.tables[name], filters)
         return (df[list(columns)] if columns else df).copy().reset_index(drop=True)
 
@@ -134,8 +134,8 @@ class MemorySink(Sink):
 
 
 class ParquetSink(Sink):
-    """Uma pasta Parquet por tabela em `root/<nome>/`. A publicacao escreve em `<nome>.tmp/` e
-    troca de pasta no fim (como o antigo `atomic_write`): nunca fica uma tabela a meio."""
+    """One Parquet folder per table in `root/<name>/`. Publishing writes to `<name>.tmp/` and
+    swaps the folder at the end (like the old `atomic_write`): a table is never left half written."""
 
     def __init__(self, root):
         self.root = Path(root)
@@ -185,13 +185,13 @@ class ParquetSink(Sink):
 
     def write_from_parquet(self, name, source, order_by=("ilat", "ilon"), partition_cols=(),
                            temp_directory=None, memory_limit=None):
-        """Consolida muitos Parquet pequenos (p. ex. caches por ano) numa tabela ordenada e
-        particionada, com DuckDB, que ordena e escreve fora da memoria (Colab gratuito).
-        `source` e um padrao de ficheiros (ex.: '/content/.../_partial/*.parquet') ou uma
-        lista explicita de ficheiros. Sem `partition_cols` a tabela e um unico ficheiro
-        `part-0.parquet` dentro da pasta, como em `write`. `temp_directory` (pasta local rapida,
-        p. ex. `/content/duckdb_tmp` no Colab) e `memory_limit` (p. ex. '8GB') controlam onde e
-        quando o DuckDB despeja para disco ao ordenar tabelas maiores que a memoria."""
+        """Consolidate many small Parquet files (e.g. per-year caches) into a sorted and
+        partitioned table, with DuckDB, which sorts and writes out of memory (free Colab).
+        `source` is a file pattern (e.g. '/content/.../_partial/*.parquet') or an
+        explicit list of files. Without `partition_cols` the table is a single file
+        `part-0.parquet` inside the folder, as in `write`. `temp_directory` (fast local folder,
+        e.g. `/content/duckdb_tmp` on Colab) and `memory_limit` (e.g. '8GB') control where and
+        when DuckDB spills to disk while sorting tables larger than memory."""
         import duckdb
         self.root.mkdir(parents=True, exist_ok=True)
         tmp = self.root / f"{name}.tmp"
@@ -203,7 +203,7 @@ class ParquetSink(Sink):
 
         if isinstance(source, (list, tuple)):
             if not source:
-                raise ValueError("lista de ficheiros vazia")
+                raise ValueError("empty file list")
             src = "[" + ", ".join(f"'{q(p)}'" for p in source) + "]"
         else:
             src = f"'{q(source)}'"
@@ -230,15 +230,15 @@ class ParquetSink(Sink):
         finally:
             con.close()
         if not tmp.exists():
-            raise ValueError(f"nenhum ficheiro encontrado para '{source}'")
+            raise ValueError(f"no file found for '{source}'")
         self._publish(tmp, name)
 
     def read(self, name, columns=None, filters=None):
         p = self.path(name)
         if not p.exists():
-            raise FileNotFoundError(f"tabela '{name}' nao existe em {self.root}")
+            raise FileNotFoundError(f"table '{name}' does not exist in {self.root}")
         df = pd.read_parquet(p, columns=list(columns) if columns else None)
-        for c in df.columns:  # colunas de particao voltam como categoricas
+        for c in df.columns:  # partition columns come back as categoricals
             if isinstance(df[c].dtype, pd.CategoricalDtype):
                 df[c] = df[c].astype(df[c].cat.categories.dtype)
         return _apply_filters(df, filters).reset_index(drop=True)
@@ -253,37 +253,37 @@ class ParquetSink(Sink):
                       if p.is_dir() and not p.name.endswith((".tmp", ".old")) and not p.name.startswith("_partial"))
 
 
-# ------------------------------------------------------------------ API para os notebooks
+# ------------------------------------------------------------------ API for the notebooks
 def stats_source(name: str, grid_deg: float, stats_grid_deg: float) -> str:
-    """Nome da tabela L1 de onde as estatisticas leem. Com `stats_grid_deg == grid_deg` e a propria
-    tabela (`l1_cal_monthly`); com uma grelha mais grossa e `l1_stats_cal_monthly`."""
+    """Name of the L1 table the statistics read from. With `stats_grid_deg == grid_deg` it is the
+    table itself (`l1_cal_monthly`); with a coarser grid it is `l1_stats_cal_monthly`."""
     if stats_grid_deg == grid_deg:
         return name
     if not name.startswith("l1_"):
-        raise ValueError(f"so tabelas l1_* tem versao por grelha de estatisticas: {name}")
+        raise ValueError(f"only l1_* tables have a statistics-grid version: {name}")
     return "l1_stats_" + name[len("l1_"):]
 
 
 
 def write_table(sink: Sink, name: str, df: pd.DataFrame, *, grid_deg: float = GRID_DEG,
                 sort_by=None, partition_by=None) -> pd.DataFrame:
-    """Prepara (colunas de celula, ordenacao) e grava a tabela `name`. Devolve a tabela gravada.
-    `partition_by=None` usa `series` e `lat_band` quando existem."""
+    """Prepare (cell columns, sorting) and save the table `name`. Returns the saved table.
+    `partition_by=None` uses `series` and `lat_band` when they exist."""
     out = prepare_table(df, grid_deg, sort_by)
     sink.write(name, out, default_partitions(out) if partition_by is None else list(partition_by))
     return out
 
 
 def read_table(sink: Sink, name: str, columns=None, filters=None) -> pd.DataFrame:
-    """Le uma tabela gravada por `write_table` (as colunas de particao voltam como colunas normais)."""
+    """Read a table saved by `write_table` (the partition columns come back as normal columns)."""
     return sink.read(name, columns=columns, filters=filters)
 
 
 def write_run(sink: Sink, lote: str, *, params: dict, tables: dict, commit: str = "unknown",
               grid_deg: float = GRID_DEG, run_utc: str | None = None) -> pd.DataFrame:
-    """Regista a execucao em `_runs` (substitui `_log_loteN.csv` e `_params_loteN.json`).
-    Escreve-se DEPOIS de todas as tabelas: uma execucao a meio nao fica registada.
-    `tables` = {nome: n_linhas}. Substitui a linha anterior do mesmo `lote`."""
+    """Record the run in `_runs` (replaces `_log_loteN.csv` and `_params_loteN.json`).
+    It is written AFTER all the tables: a run that stops halfway is not recorded.
+    `tables` = {name: n_rows}. Replaces the previous row of the same `lote`."""
     row = pd.DataFrame([{
         "lote": lote,
         "run_utc": run_utc or datetime.now(timezone.utc).isoformat(timespec="seconds"),

@@ -1,4 +1,4 @@
-"""query_area.py (consulta por circulo ao esquema por celula) e publish_metrics.py."""
+"""query_area.py (circle query on the per-cell schema) and publish_metrics.py."""
 import importlib.util
 import math
 from pathlib import Path
@@ -32,7 +32,7 @@ def haversine(lat1, lon1, lat2, lon2):
 
 
 def build_monthly(root, grid=0.01):
-    """Grelha 12x12 km a volta de Lisboa mais celulas longe (Porto, Sydney); 2 series, 2 anos."""
+    """12x12 km grid around Lisbon plus cells far away (Porto, Sydney); 2 series, 2 years."""
     rng = np.random.default_rng(7)
     lats = np.round(np.arange(38.60, 38.84, 0.02), 4)
     lons = np.round(np.arange(-9.30, -8.98, 0.02), 4)
@@ -70,7 +70,7 @@ def test_area_excludes_far_cells_and_other_series(tmp_path):
     got = query_area.area_monthly_series(tmp_path, "l1_cal_monthly", *LISBON, 100, "modis")
     all_modis = ParquetSink(tmp_path).read("l1_cal_monthly", filters=[("series", "==", "modis")])
     lisbon_cells = all_modis[all_modis["lat"].between(38.5, 39.0)]
-    assert got["cell_days"].sum() == lisbon_cells["cell_days"].sum()  # Porto e Sydney ficam fora
+    assert got["cell_days"].sum() == lisbon_cells["cell_days"].sum()  # Porto and Sydney are left out
 
 
 def test_area_with_no_cells_is_empty(tmp_path):
@@ -82,7 +82,7 @@ def test_bounding_box_contains_circle_and_handles_edges():
     la0, la1, lo0, lo1 = query_area.bounding_box(*LISBON, 20)
     assert la0 < 38.72 - 20 / 111.2 + 1e-3 and lo1 > -9.14
     assert query_area.bounding_box(89.9, 0.0, 50)[2:] == (-180.0, 180.0)      # polo
-    assert query_area.bounding_box(0.0, 179.9, 50)[2:] == (-180.0, 180.0)     # antimeridiano
+    assert query_area.bounding_box(0.0, 179.9, 50)[2:] == (-180.0, 180.0)     # antimeridian
 
 
 def test_publish_copies_only_final_tables_and_replaces(tmp_path):
@@ -94,14 +94,14 @@ def test_publish_copies_only_final_tables_and_replaces(tmp_path):
     (src / "_partial_lote1" / "cache.parquet").write_bytes(b"x")
     (src / "_l2_parts").mkdir()
     (src / "t.tmp").mkdir()
-    with pytest.raises(ValueError, match="temporarias"):
+    with pytest.raises(ValueError, match="temporary"):
         publish_metrics.publish(src, dst)
     (src / "t.tmp").rmdir()
     assert publish_metrics.publish(src, dst) == ["_runs", "l1_cal_monthly"]
     assert sorted(p.name for p in dst.iterdir()) == ["_runs", "l1_cal_monthly"]
-    # republicar substitui sem deixar sobras
+    # republishing replaces without leaving leftovers
     write_table(sink, "l1_cal_monthly", build_monthly(tmp_path / "y").iloc[:4], grid_deg=0.01)
-    with pytest.raises(ValueError, match="incompleta"):
+    with pytest.raises(ValueError, match="incomplete"):
         publish_metrics.publish(src, dst)
     assert len(ParquetSink(dst).read("l1_cal_monthly")) > 4
     write_run(sink, "lote1", params={}, tables={"l1_cal_monthly": 4})
@@ -111,8 +111,8 @@ def test_publish_copies_only_final_tables_and_replaces(tmp_path):
 
 
 def test_publish_errors(tmp_path):
-    with pytest.raises(FileNotFoundError, match="inexistente"):
-        publish_metrics.publish(tmp_path / "nada", tmp_path / "d")
-    (tmp_path / "vazia").mkdir()
-    with pytest.raises(ValueError, match="falta _runs"):
-        publish_metrics.publish(tmp_path / "vazia", tmp_path / "d")
+    with pytest.raises(FileNotFoundError, match="does not exist"):
+        publish_metrics.publish(tmp_path / "nothing", tmp_path / "d")
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(ValueError, match="_runs is missing"):
+        publish_metrics.publish(tmp_path / "empty", tmp_path / "d")

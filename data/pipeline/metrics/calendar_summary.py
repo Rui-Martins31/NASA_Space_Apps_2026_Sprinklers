@@ -154,10 +154,10 @@ def cal09_monthly_mean(monthly: pd.DataFrame, ref_start=None, ref_end=None,
     if source.empty:
         return _output(pd.DataFrame(), REFERENCE)
     pairs = source[GROUP].drop_duplicates()
-    skeleton = pairs.loc[pairs.index.repeat(12)].reset_index(drop=True)      # 12 meses por par, sem cross join
+    skeleton = pairs.loc[pairs.index.repeat(12)].reset_index(drop=True)      # 12 months per pair, without a cross join
     skeleton["month"] = np.tile(np.arange(1, 13), len(pairs))
     pool = _reference_pool(source, ref_start, ref_end, max_unknown_days)
-    # chaves (cell, series, year, month) unicas (ver _input): contar anos = contar linhas
+    # unique (cell, series, year, month) keys (see _input): counting years = counting rows
     summary = pool.groupby(GROUP + ["month"], observed=True, dropna=False).agg(
         n_years=("year", "size"), mean_cell_days=("cell_days", "mean"),
     ).reset_index()
@@ -206,7 +206,7 @@ def cal12_seasonal_profile(cal09: pd.DataFrame) -> pd.DataFrame:
     if source.empty:
         return _output(pd.DataFrame(), columns)
     groups = source.groupby(GROUP, observed=True, dropna=False)
-    # soma dos 12 meses so se os 12 existirem e nenhum for NA (antes: transform(lambda sum(min_count=12)))
+    # sum of the 12 months only if all 12 exist and none is NA (formerly: transform(lambda sum(min_count=12)))
     totals = groups.mean_cell_days.transform("sum").where(groups.mean_cell_days.transform("count").ge(12))
     complete = groups.month.transform("nunique").eq(12)
     source["share_pct"] = 100.0 * source.mean_cell_days / totals.where(complete & totals.ne(0))

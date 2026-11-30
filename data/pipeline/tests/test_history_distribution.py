@@ -1,9 +1,9 @@
-"""Testes das metricas de distribuicao historica do Lote 4: HIS-01, HIS-02, HIS-05, HIS-06, HIS-09.
+"""Tests of the Batch 4 historical distribution metrics: HIS-01, HIS-02, HIS-05, HIS-06, HIS-09.
 
-Exemplo trabalhado (spec 7B): mes 3, anos 2001..2006, valores 10..60.
-- fixa: n=6, mediana 35, p10 = 15 (posicao 0,5), p90 = 55 (posicao 4,5);
-- sem 2003: pool [10,20,40,50,60], media 36, var amostral 1720/4 = 430;
-- sem 2001: pool [20..60], media 40, var = 1000/4 = 250; sem 2006: pool [10..50], media 30, var 250.
+Worked example (spec 7B): month 3, years 2001..2006, values 10..60.
+- fixed: n=6, median 35, p10 = 15 (position 0.5), p90 = 55 (position 4.5);
+- without 2003: pool [10,20,40,50,60], mean 36, sample var 1720/4 = 430;
+- without 2001: pool [20..60], mean 40, var = 1000/4 = 250; without 2006: pool [10..50], mean 30, var 250.
 """
 import math
 import random
@@ -37,7 +37,7 @@ def row_of(df, **key):
     return recs(sel)[0]
 
 
-# ------------------------------------------------------------------ comuns
+# ------------------------------------------------------------------ shared
 def test_column_constants():
     assert HIS01_COLUMNS == ["cell", "series", "month", "n_ref_years", "median_cell_days"]
     assert HIS02_COLUMNS == ["cell", "series", "month", "n_ref_years", "p10", "p90"]
@@ -89,7 +89,7 @@ def test_row_order_invariance(fn, cols):
 # ------------------------------------------------------------------ HIS-01
 def test_his01_hand_example():
     out = his01_hist_median(six())
-    assert len(out) == 12                                   # sempre os 12 meses do par
+    assert len(out) == 12                                   # always the 12 months of the pair
     assert row_of(out, month=3) == {"cell": 1, "series": "modis", "month": 3,
                                     "n_ref_years": 6, "median_cell_days": 35.0}
     assert row_of(out, month=4) == {"cell": 1, "series": "modis", "month": 4,
@@ -118,8 +118,8 @@ def test_his01_exactly_min_ref_years_is_defined():
 
 def test_his01_excludes_invalid_months_from_pool():
     rows = series_rows(SIX)
-    rows[0]["partial"] = True                # 10 fora
-    rows[5]["n_unknown_days"] = 1            # 60 fora
+    rows[0]["partial"] = True                # 10 out
+    rows[5]["n_unknown_days"] = 1            # 60 out
     r = row_of(his01_hist_median(monthly_df(rows), min_ref_years=4), month=3)
     assert (r["n_ref_years"], r["median_cell_days"]) == (4, 35.0)      # [20,30,40,50]
     r = row_of(his01_hist_median(monthly_df(rows), min_ref_years=4, max_unknown_days=1), month=3)
@@ -154,7 +154,7 @@ def test_his02_na_below_min_and_param():
     df = monthly_df(series_rows([10, 20, 30, 40]))
     assert row_of(his02_hist_band(df), month=3) == {
         "cell": 1, "series": "modis", "month": 3, "n_ref_years": 4, "p10": None, "p90": None}
-    r = row_of(his02_hist_band(df, min_ref_years=4), month=3)       # posicoes 0,3 e 2,7
+    r = row_of(his02_hist_band(df, min_ref_years=4), month=3)       # positions 0.3 and 2.7
     assert (r["p10"], r["p90"]) == (pytest.approx(13.0), pytest.approx(37.0))
 
 
@@ -184,7 +184,7 @@ def test_his05_hand_example():
 
 
 def test_his05_na_below_min_ref_years():
-    df = monthly_df(series_rows([10, 20, 30, 40, 50]))                  # LOO: so 4 anos
+    df = monthly_df(series_rows([10, 20, 30, 40, 50]))                  # LOO: only 4 years
     out = his05_zscore(df)
     assert out["n_ref_years"].tolist() == [4] * 5
     assert out["zscore"].isna().all() and out["ref_mean"].isna().all() and out["ref_std"].isna().all()
@@ -197,20 +197,20 @@ def test_his05_zero_std_is_na():
     assert out["ref_mean"].tolist() == [5.0] * 6
     assert out["zscore"].isna().all()
     out = his05_zscore(monthly_df(series_rows([5, 5, 5, 5, 5, 9])))
-    assert row_of(out, year=2006)["zscore"] is None             # pool tudo 5: std 0
+    assert row_of(out, year=2006)["zscore"] is None             # pool all 5: std 0
     assert row_of(out, year=2006)["ref_std"] == 0.0
-    # 2001: pool [5,5,5,5,9], media 5,8, var = (4*0,64 + 10,24)/4 = 3,2
+    # 2001: pool [5,5,5,5,9], mean 5.8, var = (4*0.64 + 10.24)/4 = 3.2
     assert row_of(out, year=2001)["zscore"] == pytest.approx(-0.4472135954999579, rel=1e-12)
 
 
 def test_his05_invalid_month_is_na_but_keeps_pool_stats():
     rows = series_rows(SIX)
-    rows[2]["partial"] = True                                  # 2003 (30) parcial
+    rows[2]["partial"] = True                                  # 2003 (30) partial
     out = his05_zscore(monthly_df(rows), min_ref_years=4)
     r = row_of(out, year=2003)
     assert (r["valid_month"], r["n_ref_years"], r["zscore"]) == (False, 5, None)
     assert r["ref_mean"] == 36.0
-    r = row_of(out, year=2001)          # 2003 fora do pool: [20,40,50,60], media 42,5, soma dq 875
+    r = row_of(out, year=2001)          # 2003 outside the pool: [20,40,50,60], mean 42.5, sum of squared deviations 875
     assert (r["valid_month"], r["n_ref_years"], r["ref_mean"]) == (True, 4, 42.5)
     assert r["zscore"] == pytest.approx(-32.5 / math.sqrt(875 / 3), rel=1e-12)
 
@@ -224,12 +224,12 @@ def test_his05_unknown_days_threshold():
 
 
 def test_his05_reference_window_and_row_outside_window():
-    # janela 2002..2005 = [20,30,40,50]; 2006 (fora da janela) usa o pool inteiro da janela
+    # window 2002..2005 = [20,30,40,50]; 2006 (outside the window) uses the whole pool of the window
     out = his05_zscore(six(), ref_start=2002, ref_end=2005, min_ref_years=4)
     r = row_of(out, year=2006)
     assert (r["n_ref_years"], r["ref_mean"]) == (4, 35.0)
     assert r["zscore"] == pytest.approx(1.9364916731037085, rel=1e-12)    # 25/sqrt(500/3)
-    r = row_of(out, year=2002)           # dentro da janela: sem 2002 -> [30,40,50] (3 anos)
+    r = row_of(out, year=2002)           # inside the window: without 2002 -> [30,40,50] (3 years)
     assert (r["n_ref_years"], r["zscore"]) == (3, None)
 
 
@@ -245,24 +245,24 @@ def test_his06_hand_example():
 
 def test_his06_ties_count_half():
     out = his06_percentile(monthly_df(series_rows([10, 20, 20, 20, 30, 40])))
-    # 2002: pool [10,20,20,30,40], abaixo 1, iguais 2 -> 100*(1+1)/5 = 40
+    # 2002: pool [10,20,20,30,40], below 1, equal 2 -> 100*(1+1)/5 = 40
     assert row_of(out, year=2002)["percentile"] == 40.0
-    # 2001: pool [20,20,20,30,40], abaixo 0, iguais 0 -> 0
+    # 2001: pool [20,20,20,30,40], below 0, equal 0 -> 0
     assert row_of(out, year=2001)["percentile"] == 0.0
-    # tudo igual: 100*(0 + 0,5*5)/5 = 50
+    # all equal: 100*(0 + 0.5*5)/5 = 50
     out = his06_percentile(monthly_df(series_rows([7] * 6)))
     assert out["percentile"].tolist() == [50.0] * 6
 
 
 def test_his06_na_cases():
-    out = his06_percentile(monthly_df(series_rows([10, 20, 30, 40, 50])))     # LOO: 4 anos
+    out = his06_percentile(monthly_df(series_rows([10, 20, 30, 40, 50])))     # LOO: 4 years
     assert out["percentile"].isna().all() and (out["n_ref_years"] == 4).all()
     rows = series_rows(SIX)
     rows[2]["partial"] = True
     out = his06_percentile(monthly_df(rows), min_ref_years=4)
     r = row_of(out, year=2003)
     assert (r["valid_month"], r["n_ref_years"], r["percentile"]) == (False, 5, None)
-    r = row_of(out, year=2006)           # pool [10,20,40,50]; abaixo 4 -> 100
+    r = row_of(out, year=2006)           # pool [10,20,40,50]; below 4 -> 100
     assert (r["n_ref_years"], r["percentile"]) == (4, 100.0)
 
 
@@ -270,7 +270,7 @@ def test_his06_reference_window():
     out = his06_percentile(six(), ref_start=2002, ref_end=2005, min_ref_years=4)
     assert row_of(out, year=2006)["percentile"] == 100.0           # pool [20,30,40,50]
     assert row_of(out, year=2001)["percentile"] == 0.0
-    assert row_of(out, year=2002)["percentile"] is None            # pool so 3 anos
+    assert row_of(out, year=2002)["percentile"] is None            # pool only 3 years
     assert row_of(out, year=2004)["n_ref_years"] == 3
 
 
@@ -278,7 +278,7 @@ def test_his06_reference_window():
 def test_his09_hand_example():
     rows = series_rows(SIX, month=3) + series_rows([1, 1, 1, 1, 1, 9], month=4)
     out = his09_months_above(monthly_df(rows))
-    # p90: mes 3 = 55; mes 4 = (1+9)/2 = 5
+    # p90: month 3 = 55; month 4 = (1+9)/2 = 5
     base = {"cell": 1, "series": "modis", "n_months_evaluated": 2,
             "n_months_above": 0, "months_above": ""}
     expected = [{**base, "year": y} for y in range(2001, 2006)]
@@ -304,8 +304,8 @@ def test_his09_equal_to_p90_is_not_above():
 
 
 def test_his09_month_without_defined_p90_is_not_evaluated():
-    rows = series_rows([10, 20, 30, 40], month=3)            # so 4 anos: p90 NA
-    rows += series_rows([0, 0, 0, 0, 0, 5], month=4)         # 6 anos: p90 = 2,5
+    rows = series_rows([10, 20, 30, 40], month=3)            # only 4 years: p90 NA
+    rows += series_rows([0, 0, 0, 0, 0, 5], month=4)         # 6 years: p90 = 2.5
     out = his09_months_above(monthly_df(rows))
     assert row_of(out, year=2006) == {
         "cell": 1, "series": "modis", "year": 2006, "n_months_evaluated": 1,
@@ -316,44 +316,44 @@ def test_his09_month_without_defined_p90_is_not_evaluated():
 
 def test_his09_year_with_zero_evaluated_months_still_has_row():
     rows = series_rows(SIX)
-    rows[5]["partial"] = True                               # 2006 invalido
-    rows += [{"year": 2010, "cell_days": 99}]               # 2010 valido: pool [10..50,99]
+    rows[5]["partial"] = True                               # 2006 invalid
+    rows += [{"year": 2010, "cell_days": 99}]               # 2010 valid: pool [10..50,99]
     out = his09_months_above(monthly_df(rows))
     r = row_of(out, year=2006)
     assert (r["n_months_evaluated"], r["n_months_above"], r["months_above"]) == (0, 0, "")
     r = row_of(out, year=2010)
     assert (r["n_months_evaluated"], r["n_months_above"], r["months_above"]) == (1, 1, "3")
     assert len(out) == 7
-    short = his09_months_above(monthly_df(series_rows([1, 2, 3])))     # sem p90 em lado nenhum
+    short = his09_months_above(monthly_df(series_rows([1, 2, 3])))     # no p90 anywhere
     assert short["n_months_evaluated"].tolist() == [0, 0, 0]
     assert short["months_above"].tolist() == ["", "", ""]
 
 
 def test_his09_invalid_month_not_counted_even_if_high():
     rows = series_rows(SIX)
-    rows[5] = {**rows[5], "cell_days": 500, "n_unknown_days": 3}      # 2006 alto mas invalido
+    rows[5] = {**rows[5], "cell_days": 500, "n_unknown_days": 3}      # 2006 high but invalid
     out = his09_months_above(monthly_df(rows), min_ref_years=4)
     r = row_of(out, year=2006)
     assert (r["n_months_evaluated"], r["n_months_above"], r["months_above"]) == (0, 0, "")
 
 
 def test_his09_reference_is_fixed_even_if_year_inside_window():
-    # pool inteiro [10..50,51]: p90 = 50,5. 2005 (50) nao esta acima; com leave-one-out
-    # (pool sem 2005: p90 = 46,6) estaria acima.
+    # whole pool [10..50,51]: p90 = 50.5. 2005 (50) is not above; with leave-one-out
+    # (pool without 2005: p90 = 46.6) it would be above.
     out = his09_months_above(monthly_df(series_rows([10, 20, 30, 40, 50, 51])))
     assert row_of(out, year=2005)["n_months_above"] == 0
     assert row_of(out, year=2006)["n_months_above"] == 1
 
 
 def test_his09_reference_window_applies_to_pool_not_to_evaluated_years():
-    # janela 2001..2005 -> pool [10..50], p90 = 46; 2006 = 60 fora da janela e ainda avaliado
+    # window 2001..2005 -> pool [10..50], p90 = 46; 2006 = 60 outside the window and still evaluated
     out = his09_months_above(six(), ref_start=2001, ref_end=2005)
     assert out["year"].tolist() == [2001, 2002, 2003, 2004, 2005, 2006]
-    assert out["n_months_above"].tolist() == [0, 0, 0, 0, 1, 1]       # 50 > 46 e 60 > 46
+    assert out["n_months_above"].tolist() == [0, 0, 0, 0, 1, 1]       # 50 > 46 and 60 > 46
     assert row_of(out, year=2005)["months_above"] == "3"
     out = his09_months_above(six(), ref_start=2002, ref_end=2005, min_ref_years=4)   # [20..50]: 47
     assert out["n_months_above"].tolist() == [0, 0, 0, 0, 1, 1]
-    out = his09_months_above(six(), ref_start=2002, ref_end=2005)    # 4 anos < 5: p90 NA
+    out = his09_months_above(six(), ref_start=2002, ref_end=2005)    # 4 years < 5: p90 NA
     assert out["n_months_evaluated"].tolist() == [0] * 6
 
 
@@ -365,7 +365,7 @@ def test_his09_groups_by_cell_and_series():
     assert out["n_months_above"].tolist() == [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1]
 
 
-# ------------------------------------------------------------------ oraculo independente
+# ------------------------------------------------------------------ independent oracle
 def _random_monthly(seed):
     rng = random.Random(seed)
     rows = []
@@ -384,7 +384,7 @@ def _random_monthly(seed):
 
 
 def _oracle_pools(rows, ref_start, ref_end):
-    """Pools por (cell, series, month) em Python puro: {chave: {ano: valor}}."""
+    """Pools per (cell, series, month) in pure Python: {key: {year: value}}."""
     pools = {}
     for r in rows:
         if r["partial"] or r["n_unknown_days"] > 0:
@@ -470,17 +470,17 @@ def test_percentile_invariants():
     df = monthly_df(series_rows([3, 8, 8, 1, 9, 4, 7, 2]))
     pct = his06_percentile(df)["percentile"]
     assert ((pct >= 0) & (pct <= 100)).all()
-    # valores distintos: soma dos percentis LOO de n=6 anos = 0+20+40+60+80+100
+    # distinct values: sum of the LOO percentiles over n=6 years = 0+20+40+60+80+100
     d = his06_percentile(monthly_df(series_rows([1, 2, 3, 4, 5, 6])))
     assert d["percentile"].sum() == 300.0
 
 
-# ------------------------------------------------ guardas de entrada (revisao independente)
+# ------------------------------------------------ input guards (independent review)
 def test_his09_rejects_duplicate_keys_and_does_not_depend_on_loo_columns():
     dup = monthly_df(series_rows([10, 20, 30, 40, 50, 60]) + [{"year": 2003, "cell_days": 99}])
-    with pytest.raises(ValueError, match="repetida"):
+    with pytest.raises(ValueError, match="repeated key"):
         his09_months_above(dup)
-    # 2007 (valor 1000) e valido e muito acima do p90 dos 6 anos anteriores -> 1 mes acima
+    # 2007 (value 1000) is valid and far above the p90 of the previous 6 years -> 1 month above
     rows = series_rows([10, 20, 30, 40, 50, 60, 1000])
     got = recs(his09_months_above(monthly_df(rows), min_ref_years=5))
     assert got[-1]["year"] == 2007 and got[-1]["n_months_above"] == 1 and got[-1]["months_above"] == "3"

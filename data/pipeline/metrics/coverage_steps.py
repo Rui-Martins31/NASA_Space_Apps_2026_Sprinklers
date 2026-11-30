@@ -1,10 +1,10 @@
-"""Metricas do Lote 5 sobre cobertura e degrau da serie `combined`: QA-05 e ADD-06.
+"""Batch 5 metrics on coverage and the step of the `combined` series: QA-05 and ADD-06.
 
-QA-05: dias com cobertura global confirmada (proxy), complemento do ADD-02 do Lote 4.
-ADD-06: efeito do degrau MODIS -> uniao (MODIS + VIIRS) a partir de 2018.
+QA-05: days with confirmed global coverage (proxy), the complement of Batch 4's ADD-02.
+ADD-06: effect of the MODIS -> union (MODIS + VIIRS) step from 2018 on.
 
-Funcoes puras sobre as tabelas `l1_cal_coverage` e `l1_cal_monthly`, sem I/O. Importa so de
-`metrics.common`; `valid_mask` e `require_no_na` sao copias privadas (spec 7B/7E).
+Pure functions over the `l1_cal_coverage` and `l1_cal_monthly` tables, no I/O. Imports only from
+`metrics.common`; `valid_mask` and `require_no_na` are private copies (spec 7B/7E).
 """
 from __future__ import annotations
 
@@ -23,28 +23,28 @@ _MONTH_KEY = ["cell", "year", "month"]
 
 
 def valid_mask(table: pd.DataFrame, max_unknown_days: int = 0) -> pd.Series:
-    """Mes ou ano valido: nao parcial e com no maximo `max_unknown_days` dias de cobertura desconhecida."""
+    """Valid month or year: not partial and with at most `max_unknown_days` days of unknown coverage."""
     return (~table["partial"].astype(bool)) & (table["n_unknown_days"] <= max_unknown_days)
 
 
 def require_no_na(table: pd.DataFrame, columns) -> None:
-    """ValueError claro se alguma das colunas tiver valores em falta."""
+    """Clear ValueError if any of the columns has missing values."""
     bad = [c for c in columns if table[c].isna().any()]
     if bad:
-        raise ValueError(f"valores em falta em {bad}")
+        raise ValueError(f"missing values in {bad}")
 
 
 def qa05_confirmed_days(coverage: pd.DataFrame) -> pd.DataFrame:
-    """QA-05: dias com cobertura global confirmada por instrumento e mes (proxy global).
-    `n_days_expected` = dias do calendario do sensor nesse mes (meses das pontas podem ser parciais);
-    `n_days_confirmed` = dias com n_rows_global > 0; `pct_confirmed` = 100 * confirmed / expected.
-    Soma n_rows_global de (instrumento, data) repetidos antes de contar. `scope` = "global_proxy":
-    um dia sem registos globais nao distingue falha de dados de ausencia real de fogo."""
+    """QA-05: days with confirmed global coverage per instrument and month (global proxy).
+    `n_days_expected` = the sensor's calendar days in that month (the months at the ends may be partial);
+    `n_days_confirmed` = days with n_rows_global > 0; `pct_confirmed` = 100 * confirmed / expected.
+    Sums n_rows_global over repeated (instrument, date) rows before counting. `scope` = "global_proxy":
+    a day with no global records does not distinguish a data gap from a real absence of fire."""
     require_columns(coverage, ["instrument", "date", "n_rows_global"])
     require_no_na(coverage, ["instrument", "date", "n_rows_global"])
     work = pd.DataFrame({
         "instrument": coverage["instrument"].astype(object).to_numpy(),
-        "date": pd.to_datetime(coverage["date"]).dt.normalize().to_numpy(),   # um dia = uma data (sem hora)
+        "date": pd.to_datetime(coverage["date"]).dt.normalize().to_numpy(),   # one day = one date (no time)
         "n_rows_global": coverage["n_rows_global"].astype("int64").to_numpy(),
     })
     days = work.groupby(["instrument", "date"], observed=True)["n_rows_global"].sum().reset_index()
@@ -62,15 +62,15 @@ def qa05_confirmed_days(coverage: pd.DataFrame) -> pd.DataFrame:
 
 
 def add06_union_step(monthly: pd.DataFrame, max_unknown_days: int = 0) -> pd.DataFrame:
-    """ADD-06: degrau da serie `combined` face a `modis` por celula e ano (`l1_cal_monthly` denso, com
-    `cell`; saida de `densify_monthly`). So contam os meses (celula, ano, mes) com as series `modis` e
-    `combined` ambas validas (`valid_mask`); a serie `viirs` e ignorada. `ratio_combined_modis` =
-    sum_combined / sum_modis (NA se sum_modis = 0); `excess_pct` = 100 * (ratio - 1). Linha extra
-    `cell = GLOBAL_CELL` por ano (substitui a antiga `ALL`): soma das celulas recebidas, com `n_months` =
-    meses distintos em que alguma celula contribui; o racio da linha global sai das somas. A linha
-    global so cobre as celulas dadas (fatias disjuntas somam sum_*, mas n_months nao). Colunas: cell,
+    """ADD-06: step of the `combined` series relative to `modis` per cell and year (dense `l1_cal_monthly`, with
+    `cell`; output of `densify_monthly`). Only the (cell, year, month) months where the `modis` and
+    `combined` series are both valid (`valid_mask`) count; the `viirs` series is ignored. `ratio_combined_modis` =
+    sum_combined / sum_modis (NA if sum_modis = 0); `excess_pct` = 100 * (ratio - 1). Extra
+    `cell = GLOBAL_CELL` row per year (replaces the old `ALL`): sum of the cells received, with `n_months` =
+    distinct months in which some cell contributes; the global row's ratio comes from the sums. The global
+    row only covers the cells given (disjoint slices add up sum_*, but not n_months). Columns: cell,
     year, n_months, sum_modis, sum_combined, ratio_combined_modis, excess_pct.
-    Chaves (cell, series, year, month) repetidas => ValueError."""
+    Repeated (cell, series, year, month) keys => ValueError."""
     require_columns(monthly, _MONTHLY_COLUMNS)
     require_no_na(monthly, _MONTHLY_COLUMNS)
     work = pd.DataFrame({
@@ -83,15 +83,15 @@ def add06_union_step(monthly: pd.DataFrame, max_unknown_days: int = 0) -> pd.Dat
         "n_unknown_days": monthly["n_unknown_days"].astype("int64").to_numpy(),
     })
     if (work["cell"] < 0).any():
-        raise ValueError("cell negativo em l1_cal_monthly (GLOBAL_CELL nao e uma celula)")
+        raise ValueError("negative cell in l1_cal_monthly (GLOBAL_CELL is not a cell)")
     if work.duplicated(["cell", "series", "year", "month"]).any():
-        raise ValueError("chaves (cell, series, year, month) repetidas em l1_cal_monthly")
+        raise ValueError("repeated (cell, series, year, month) keys in l1_cal_monthly")
     valid = work[valid_mask(work, max_unknown_days)]
     modis = (valid[valid["series"] == "modis"][_MONTH_KEY + ["cell_days"]]
              .rename(columns={"cell_days": "sum_modis"}))
     combined = (valid[valid["series"] == "combined"][_MONTH_KEY + ["cell_days"]]
                 .rename(columns={"cell_days": "sum_combined"}))
-    both = modis.merge(combined, on=_MONTH_KEY, how="inner")           # meses validos nas duas series
+    both = modis.merge(combined, on=_MONTH_KEY, how="inner")           # months valid in both series
     per_cell = (both.groupby(["cell", "year"], observed=True)
                 .agg(n_months=("month", "size"), sum_modis=("sum_modis", "sum"),
                      sum_combined=("sum_combined", "sum")).reset_index())

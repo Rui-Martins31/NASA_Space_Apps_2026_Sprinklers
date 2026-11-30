@@ -102,7 +102,7 @@ def test_eligibility_nulls_and_custom_filter(function):
 def test_peak_manual_ties_and_missing_groups():
     df = records({"frp": 20, "acq_date": "2000-03-01"},
                  {"frp": 20, "acq_time": "1000"},
-                 {"frp": 20, "latitude": 40.02},       # mesma celula (0.1 graus) que a base
+                 {"frp": 20, "latitude": 40.02},       # same cell (0.1 degrees) as the base
                  {"frp": 20, "longitude": -7.97}, {"frp": 20}, {"frp": 10},
                  {"frp": 0, "latitude": 42.0},
                  {"frp": 100, "type": 1})
@@ -163,10 +163,10 @@ def test_invalid_dates_and_years(function):
     assert function(df).year.tolist() == [2000, 2001]
 
 
-# ------------------------------------------------------------------ celulas (substituem o pais)
+# ------------------------------------------------------------------ cells (replace the country)
 @pytest.mark.parametrize("function", FUNCTIONS)
 def test_country_is_not_a_key_and_same_cell_rows_merge(function):
-    """Linhas de paises diferentes na mesma celula formam os mesmos grupos (o pais nao entra na chave)."""
+    """Rows from different countries in the same cell form the same groups (the country is not in the key)."""
     one = function(records({"frp": 10}, {"frp": 30}))
     assert "country" not in one.columns
     df = records({"frp": 10}, {"frp": 30})
@@ -179,7 +179,7 @@ def test_grid_deg_splits_or_merges_cells(function):
     df = records({"latitude": 40.0}, {"latitude": 40.05}, {"latitude": 40.2})
     coarse = function(df, grid_deg=0.1)
     fine = function(df, grid_deg=0.01)
-    assert coarse.cell.nunique() == 2                    # 40.0 e 40.05 juntas; 40.2 noutra
+    assert coarse.cell.nunique() == 2                    # 40.0 and 40.05 together; 40.2 in another one
     assert fine.cell.nunique() == 3
     assert coarse.cell.is_monotonic_increasing and fine.cell.is_monotonic_increasing
 
@@ -190,7 +190,7 @@ def test_cell_ids_follow_cell_key_and_boundary_goes_to_upper_cell():
     result = d.obs10_pixel_area_median(df)
     expected = sorted(set(cell_key([40.0999, 40.1, 40.0, 39.99], [-8.0] * 4).tolist()))
     assert result.cell.tolist() == expected
-    assert result.n_area.tolist() == [1, 2, 1]           # 39.99 | 40.0 e 40.0999 | 40.1
+    assert result.n_area.tolist() == [1, 2, 1]           # 39.99 | 40.0 and 40.0999 | 40.1
 
 
 @pytest.mark.parametrize("function", FUNCTIONS)
@@ -198,7 +198,7 @@ def test_invalid_coordinates_are_excluded(function):
     df = records({}, {"latitude": np.nan}, {"latitude": 95.0}, {"longitude": -181.0},
                  {"longitude": np.inf}, {"latitude": None})
     result = function(df)
-    assert result.equals(function(records({})))          # so a linha valida conta
+    assert result.equals(function(records({})))          # only the valid row counts
     only_invalid = function(df.iloc[1:])
     assert only_invalid.empty
     assert list(only_invalid.columns) == list(result.columns)
@@ -242,7 +242,7 @@ def test_notebook_synthetic_pipeline_and_resume(tmp_path):
         metrics = tmp_path / "metrics"
         sink = ParquetSink(metrics)
         obs05 = sink.read("l2_obs05_frp_median")
-        assert obs05.frp_median.tolist() == [20, 10]              # lat 40.0 (2000) antes de lat 41.0 (2002)
+        assert obs05.frp_median.tolist() == [20, 10]              # lat 40.0 (2000) before lat 41.0 (2002)
         assert obs05.year.tolist() == [2000, 2002]
         assert {"cell", "ilat", "ilon", "lat", "lon", "lat_band"} <= set(obs05.columns)
         qa01 = sink.read("l2_qa01_schema_validation")
@@ -269,4 +269,4 @@ def test_notebook_synthetic_pipeline_and_resume(tmp_path):
     assert json.loads(runs.tables.iloc[0]) == namespace["tables"]
     assert len(json.loads(runs.tables.iloc[0])) == 9
     assert sorted(n for n in sink.names() if n.startswith("l2_")) == sorted(namespace["tables"])
-    assert not list(metrics.glob("*.tmp")) and not list(metrics.glob("*.old"))   # nada fica a meio
+    assert not list(metrics.glob("*.tmp")) and not list(metrics.glob("*.old"))   # nothing is left halfway

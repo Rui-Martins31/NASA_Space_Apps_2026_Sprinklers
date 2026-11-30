@@ -1,8 +1,8 @@
-"""Executa as celulas reais do notebook 07 (L6, HAR-01..07 por celula) com tabelas L1 e `processed/` sinteticos.
+"""Run the real cells of notebook 07 (L6, HAR-01..07 per cell) with synthetic L1 tables and `processed/`.
 
-Celulas (grelha 0.01): A (lat 0), B (lat 1), C (lat 2), D (lat 3, lon 0) e E (lat 3, lon 1: o mesmo ilat que D).
-Valores mensais (todos os meses de 2018..2023, validos): A modis 3 / viirs 6, B 2 / 2, C 0 / 1, D m / 2m (m = mes),
-E 1 / 0. Calibracao 2018-2021 (48 meses), teste 2022-2023 (24 meses).
+Cells (0.01 grid): A (lat 0), B (lat 1), C (lat 2), D (lat 3, lon 0) and E (lat 3, lon 1: the same ilat as D).
+Monthly values (every month of 2018..2023, valid): A modis 3 / viirs 6, B 2 / 2, C 0 / 1, D m / 2m (m = month),
+E 1 / 0. Calibration 2018-2021 (48 months), test 2022-2023 (24 months).
 """
 
 import ast
@@ -36,7 +36,7 @@ def cell_of(name, grid=0.01):
 
 
 def counts(name, month):
-    """(modis, viirs) de uma celula num mes (iguais em todos os anos)."""
+    """(modis, viirs) of a cell in a month (the same every year)."""
     return {"A": (3, 6), "B": (2, 2), "C": (0, 1), "D": (month, 2 * month), "E": (1, 0)}[name]
 
 
@@ -57,7 +57,7 @@ def monthly_frames(empty=False):
 
 
 def dense_frame():
-    """A tabela densa antiga (todas as celulas, todos os meses), construida a mao."""
+    """The old dense table (every cell, every month), built by hand."""
     rows = [[cell_of(name), year, month, series, counts(name, month)[0 if series == "modis" else 1], False, 0]
             for name in POINTS for year in YEARS for month in range(1, 13) for series in ["modis", "viirs"]]
     return pd.DataFrame(rows, columns=["cell", "year", "month", "series", "cell_days", "partial", "n_unknown_days"])
@@ -152,7 +152,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
         original = namespace["write_run"]
         namespace["write_run"] = lambda s, *a, **k: (seen.append(set(s.names())), original(s, *a, **k))[1]
     run(namespace, source, ("inputs", "overlap", "slices", "global", "publish", "verify"))
-    # `_runs` e a ultima coisa escrita: quando e chamada existem as 7 tabelas e ainda nao existe `_runs`
+    # `_runs` is the last thing written: when it is called the 7 tables exist and `_runs` does not exist yet
     assert len(seen) == 1 and TABLES <= seen[0] and "_runs" not in seen[0]
     runs = sink.read("_runs")
     assert runs.lote.tolist() == ["lote6"] and runs.grid_deg.tolist() == [0.01]
@@ -162,7 +162,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     assert params["chunk_cells"] == chunk and params["overlap_years"] == [2018, 2022]
     assert {n for n in sink.names() if n.startswith("l6_")} == TABLES
 
-    # HAR-06 escrito a mao: A, B, C, D, E e a linha global (a soma das celulas)
+    # HAR-06 written by hand: A, B, C, D, E and the global row (the sum of the cells)
     factor = table(sink, "l6_har06_factor")
     assert factor.cell.tolist().count(GLOBAL_CELL) == 1 and len(factor) == 6
     a, b, c, d, e = (cell_row(factor, n) for n in "ABCDE")
@@ -170,7 +170,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     assert (b.sum_modis, b.sum_viirs, b.factor) == (96, 96, 1.0)
     assert (d.sum_modis, d.sum_viirs, d.factor) == (312, 624, 2.0)
     assert (e.sum_modis, e.sum_viirs, e.factor, e.uses_global_fallback) == (48, 0, 0.0, False)
-    assert np.isnan(c.factor) and c.sum_modis == 0 and c.uses_global_fallback            # sem modis: fallback global
+    assert np.isnan(c.factor) and c.sum_modis == 0 and c.uses_global_fallback            # no modis: global fallback
     assert c.factor_used == pytest.approx(GLOBAL_FACTOR)
     g = factor[factor.cell.eq(GLOBAL_CELL)].iloc[0]
     assert (g.scope, g.n_cal_months, g.sum_modis, g.sum_viirs) == ("global", 48, 600, 1056)
@@ -179,7 +179,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     assert (factor.loc[factor.cell.ne(GLOBAL_CELL), "sum_modis"].sum(), factor.loc[factor.cell.ne(GLOBAL_CELL), "sum_viirs"].sum()) == (600, 1056)
     assert (factor.loc[factor.cell.ne(GLOBAL_CELL), "scope"] == "cell").all()
 
-    # HAR-03, HAR-04, HAR-07 (varios valores NA por construcao: series constantes nao tem correlacao)
+    # HAR-03, HAR-04, HAR-07 (several NA values by construction: constant series have no correlation)
     months = table(sink, "l6_har03_comparable_months")
     row = cell_row(months, "A", period="calibration")
     assert (row.n_comparable_months, row.first_month, row.last_month) == (48, "2018-01", "2021-12")
@@ -189,7 +189,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     pearson = table(sink, "l6_har04_pearson")
     assert cell_row(pearson, "D", period="calibration").pearson == pytest.approx(1.0)
     assert cell_row(pearson, "D", period="calibration").n_pairs == 48
-    assert np.isnan(cell_row(pearson, "A", period="calibration").pearson)             # modis e viirs constantes
+    assert np.isnan(cell_row(pearson, "A", period="calibration").pearson)             # constant modis and viirs
     assert pearson[(pearson.cell == GLOBAL_CELL) & (pearson.period == "all")].pearson.iloc[0] == pytest.approx(1.0)
     assert cell_row(table(sink, "l6_har05_spearman"), "D", period="test").spearman == pytest.approx(1.0)
     uncertainty = table(sink, "l6_har07_factor_uncertainty")
@@ -197,7 +197,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     assert (row.n_cal_years, row.factor, row.factor_loo_min, row.factor_loo_max, row.se_jackknife) == (4, 2.0, 2.0, 2.0, 0.0)
     assert np.isnan(cell_row(uncertainty, "C").factor)
 
-    # HAR-01/02: 2018 e 2022 (modis lat 0,1,2; viirs lat 1,2,3,4 no mesmo dia)
+    # HAR-01/02: 2018 and 2022 (modis lat 0,1,2; viirs lat 1,2,3,4 on the same day)
     overlap = table(sink, "l6_har01_overlap")
     assert len(overlap) == 12 and set(overlap.year) == {2018, 2022} and set(overlap.month) == {2}
     cells = overlap[overlap.cell.ne(GLOBAL_CELL)]
@@ -214,14 +214,14 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     assert jaccard[jaccard.cell == lat_cell(1.0)].jaccard.tolist() == [1.0, 1.0]
     assert jaccard[jaccard.cell == lat_cell(0.0)].jaccard.tolist() == [0.0, 0.0]
 
-    # as colunas de celula acompanham as linhas por celula; a linha global fica sem ilat/lat
+    # the cell columns go with the per-cell rows; the global row has no ilat/lat
     for name in TABLES:
         frame = sink.read(name)
         assert {"cell", *CELL_COLUMNS} <= set(frame.columns) and "country" not in frame.columns
         glob = frame[frame.cell == GLOBAL_CELL]
         assert glob[CELL_COLUMNS].isna().all().all() and frame[frame.cell != GLOBAL_CELL].ilat.notna().all()
 
-    # a computacao por fatias == a funcao sem fatias sobre a tabela densa (include_global=True, uma so chamada)
+    # the sliced computation == the unsliced function on the dense table (include_global=True, a single call)
     dense, options = dense_frame(), dict(cal_start=2018, cal_end=2021, test_start=2022, max_unknown_days=0)
     expected = {
         "l6_har03_comparable_months": hf.har03_comparable_months(dense, **options),
@@ -235,7 +235,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
         keys = [c for c in ["cell", "period"] if c in frame.columns]
         assert_frame_equal(actual[frame.columns], frame.sort_values(keys).reset_index(drop=True), check_dtype=False)
 
-    # nada de `*.tmp`/`*.old` e as tabelas L1 ficam intactas
+    # no `*.tmp`/`*.old` and the L1 tables stay untouched
     assert not list(metrics.rglob("*.tmp")) and not list(metrics.rglob("*.old"))
     assert {p: p.read_bytes() for p in (metrics / "l1_cal_monthly").rglob("*.parquet")} == l1_bytes
 
@@ -249,7 +249,7 @@ def test_slices_cover_the_cells_of_each_ilat_and_chunking_does_not_change_result
         run(namespace, source)
         slices = sorted(p.name for p in (metrics / "_partial_lote6").glob("har_*"))
         results[chunk] = (slices, {name: without_cell_columns(table(sink, name)) for name in TABLES})
-    assert len(results[1][0]) == 4 and len(results[20000][0]) == 1          # 4 ilat distintos: 1 fatia por ilat vs uma so
+    assert len(results[1][0]) == 4 and len(results[20000][0]) == 1          # 4 distinct ilat: 1 slice per ilat vs a single one
     for name in TABLES:
         assert_frame_equal(results[1][1][name], results[20000][1][name], check_dtype=False)
 
@@ -262,16 +262,16 @@ def test_resume_markers_signatures_and_force(tmp_path):
     slice_marker = slice_part.parent / "_done.json"
     year_part, year_marker = partial / "har01_2018.parquet", partial / "har01_2018.json"
     times = (slice_part.stat().st_mtime_ns, year_part.stat().st_mtime_ns)
-    run(namespace, source, ("inputs", "overlap", "slices"))                      # nada mudou: reutiliza
+    run(namespace, source, ("inputs", "overlap", "slices"))                      # nothing changed: reuses
     assert (slice_part.stat().st_mtime_ns, year_part.stat().st_mtime_ns) == times
     assert "code" in json.loads(year_marker.read_text(encoding="utf-8"))
     assert json.loads(year_marker.read_text(encoding="utf-8"))["stats_grid_deg"] == 0.01
-    year_marker.write_text("{", encoding="utf-8")                                 # marcador corrompido: recalcula
+    year_marker.write_text("{", encoding="utf-8")                                 # corrupted marker: recomputes
     slice_marker.write_text("{", encoding="utf-8")
     run(namespace, source, ("inputs", "overlap", "slices"))
     assert "code" in json.loads(year_marker.read_text(encoding="utf-8"))
     assert json.loads(slice_marker.read_text(encoding="utf-8"))["signature"]["chunk_cells"] == 2
-    slice_part.unlink()                                                           # parcial em falta: recalcula
+    slice_part.unlink()                                                           # missing partial: recomputes
     year_part.unlink()
     run(namespace, source, ("inputs", "overlap", "slices"))
     assert slice_part.is_file() and year_part.is_file()
@@ -281,7 +281,7 @@ def test_resume_markers_signatures_and_force(tmp_path):
     assert slice_part.stat().st_mtime_ns != reused
     namespace["FORCE"] = False
 
-    # outra regra NA (MIN_CAL_MONTHS = 49 > 48 meses de calibracao): as fatias refazem-se e nao ha fatores
+    # another NA rule (MIN_CAL_MONTHS = 49 > 48 calibration months): the slices are redone and there are no factors
     before = slice_part.stat().st_mtime_ns
     namespace["MIN_CAL_MONTHS"] = 49
     run(namespace, source)
@@ -289,13 +289,13 @@ def test_resume_markers_signatures_and_force(tmp_path):
     factor = table(sink, "l6_har06_factor")
     assert factor.factor.isna().all() and factor.factor_used.isna().all() and not factor.uses_global_fallback.any()
     assert json.loads(sink.read("_runs").params.iloc[0])["min_cal_months"] == 49
-    # outro CHUNK_CELLS tambem muda a assinatura das fatias
+    # another CHUNK_CELLS also changes the slices' signature
     namespace["MIN_CAL_MONTHS"], namespace["CHUNK_CELLS"] = 24, 3
     run(namespace, source)
     assert table(sink, "l6_har06_factor").factor.notna().sum() == 5
     assert not list(metrics.rglob("*.tmp"))
 
-    # fonte processada alterada: so o ano afetado e recalculado (a fatia nao depende de `processed/`)
+    # changed processed source: only the affected year is recomputed (the slice does not depend on `processed/`)
     year_2022 = partial / "har01_2022.parquet"
     other = year_2022.stat().st_mtime_ns
     frame = pd.read_parquet(processed / "modis_2018.parquet")
@@ -304,7 +304,7 @@ def test_resume_markers_signatures_and_force(tmp_path):
     assert year_2022.stat().st_mtime_ns == other
     assert table(sink, "l6_har01_overlap").query("cell == -1 and year == 2018").n_modis.iloc[0] == 4
 
-    # outra grelha: HAR-01 recalcula-se com as novas celulas
+    # another grid: HAR-01 is recomputed with the new cells
     namespace["GRID_DEG"] = namespace["STATS_GRID_DEG"] = 0.1
     run(namespace, source, ("defs", "inputs", "overlap"))
     assert json.loads(year_marker.read_text(encoding="utf-8"))["stats_grid_deg"] == 0.1

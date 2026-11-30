@@ -8,7 +8,7 @@ Both answer the same questions, about a lat/lon box
 
     chunk_counts(box, first_month, last_month)
         rows {"lat", "lon", "year", "month", "count"}; count = cell-days
-        (days with at least one eligible detection); lat/lon = chunk centre,
+        (days with at least one eligible detection); lat/lon = chunk center,
         months are (year, month) tuples, inclusive. A chunk with no activity
         in a month may have no row (count 0).
     chunk_means(box)

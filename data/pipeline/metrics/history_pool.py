@@ -1,19 +1,19 @@
-"""Pool de referencia historico partilhado pelas metricas do Lote 4 (HIS-01/02/05/06/07/09).
+"""Historical reference pool shared by the Batch 4 metrics (HIS-01/02/05/06/07/09).
 
-Funcoes puras sobre o esquema de `l1_cal_monthly` (chave `cell`, int64). Regras em
+Pure functions over the `l1_cal_monthly` schema (key `cell`, int64). Rules in
 spec/metodologia_metricas.md, 7B:
-- mes valido = nao parcial e com no maximo MAX_UNKNOWN_DAYS dias de cobertura desconhecida;
-- pool de (cell, series, month) = valores `cell_days` dos meses validos desse mes civil,
-  um por ano, dentro de [ref_start, ref_end] (inclusivos);
-- referencia fixa: pool inteiro; leave-one-out: pool sem o ano avaliado;
-- abaixo de `min_ref_years` as estatisticas sao NA (n_ref_years informa);
-- desvio-padrao amostral (ddof=1); percentis por interpolacao linear.
+- valid month = not partial and with at most MAX_UNKNOWN_DAYS days of unknown coverage;
+- pool of (cell, series, month) = `cell_days` values of the valid months of that calendar month,
+  one per year, within [ref_start, ref_end] (inclusive);
+- fixed reference: whole pool; leave-one-out: pool without the evaluated year;
+- below `min_ref_years` the statistics are NA (n_ref_years reports it);
+- sample standard deviation (ddof=1); percentiles by linear interpolation.
 
-Desempenho: nao ha ciclos Python por (cell, series, month). Cada pool vira uma linha de uma
-matriz (grupos x anos) com mascara de presenca, e as estatisticas calculam-se por linha com numpy
-(as mesmas operacoes do calculo original, linha a linha); o leave-one-out apenas retira da mascara o
-ano avaliado. A matriz tem uma coluna por ano do intervalo (~26), por isso o custo e
-O(linhas x anos); o trabalho e feito em blocos para limitar a memoria.
+Performance: there are no Python loops per (cell, series, month). Each pool becomes a row of a
+matrix (groups x years) with a presence mask, and the statistics are computed per row with numpy
+(the same operations as the original calculation, row by row); leave-one-out just removes the
+evaluated year from the mask. The matrix has one column per year of the range (~26), so the cost is
+O(rows x years); the work is done in blocks to limit memory.
 """
 from __future__ import annotations
 
@@ -32,33 +32,33 @@ FIXED_COLUMNS = ["cell", "series", "month", "n_ref_years", "ref_mean", "ref_std"
 LOO_COLUMNS = ["cell", "series", "year", "month", "cell_days", "valid_month",
                "n_ref_years", "ref_mean", "ref_std", "n_below", "n_equal"]
 
-_BLOCK_ELEMENTS = 4_000_000          # elementos (linhas x anos) por bloco no leave-one-out
+_BLOCK_ELEMENTS = 4_000_000          # elements (rows x years) per block in the leave-one-out
 
 
 def valid_mask(table: pd.DataFrame, max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.Series:
-    """Mes (ou ano) valido: nao parcial e com no maximo `max_unknown_days` dias desconhecidos."""
+    """Valid month (or year): not partial and with at most `max_unknown_days` unknown days."""
     ok = (table["n_unknown_days"] <= max_unknown_days).fillna(False).astype(bool)
     return (~table["partial"].astype(bool)) & ok
 
 
 def require_unique(table: pd.DataFrame, keys) -> None:
-    """ValueError se houver chaves repetidas: as tabelas l1_* tem uma linha por chave, e uma
-    repeticao seria apagada (HIS-07/08) ou contada duas vezes no pool em silencio."""
+    """ValueError if there are repeated keys: the l1_* tables have one row per key, and a
+    repetition would be silently dropped (HIS-07/08) or counted twice in the pool."""
     dup = table.duplicated(list(keys), keep=False)
     if dup.any():
-        raise ValueError(f"{int(dup.sum())} linhas com chave repetida em {list(keys)}; "
-                         "a entrada deve ter uma linha por chave")
+        raise ValueError(f"{int(dup.sum())} rows with a repeated key in {list(keys)}; "
+                         "the input must have one row per key")
 
 
 def require_no_na(table: pd.DataFrame, columns) -> None:
-    """ValueError claro se alguma das colunas tiver valores em falta."""
+    """Clear ValueError if any of the columns has missing values."""
     bad = [c for c in columns if table[c].isna().any()]
     if bad:
-        raise ValueError(f"valores em falta em {bad}")
+        raise ValueError(f"missing values in {bad}")
 
 
 def _in_pool(monthly: pd.DataFrame, ref_start, ref_end, max_unknown_days) -> np.ndarray:
-    """Mascara das linhas que entram no pool: validas e dentro de [ref_start, ref_end]."""
+    """Mask of the rows that go into the pool: valid and within [ref_start, ref_end]."""
     ok = valid_mask(monthly, max_unknown_days).to_numpy().copy()
     if ref_start is not None:
         ok &= (monthly["year"] >= ref_start).to_numpy()
@@ -68,14 +68,14 @@ def _in_pool(monthly: pd.DataFrame, ref_start, ref_end, max_unknown_days) -> np.
 
 
 def _group_ids(table: pd.DataFrame):
-    """(gid por linha, n de grupos) para as chaves (cell, series, month); gid = -1 se a chave e NA."""
+    """(gid per row, number of groups) for the (cell, series, month) keys; gid = -1 if the key is NA."""
     gid = table.groupby(KEYS, sort=False, observed=True).ngroup().to_numpy()
     return gid, (int(gid.max()) + 1 if len(gid) else 0)
 
 
 def _pool_matrix(gid: np.ndarray, n_groups: int, year: np.ndarray, value: np.ndarray):
-    """Matriz (grupos x anos) com os valores do pool, mascara de presenca e o ano da coluna 0.
-    `gid`, `year` e `value` so das linhas do pool (chaves unicas: uma celula por (grupo, ano))."""
+    """Matrix (groups x years) with the pool values, a presence mask and the year of column 0.
+    `gid`, `year` and `value` only for the pool rows (unique keys: one cell per (group, year))."""
     if len(gid) == 0:
         return np.zeros((n_groups, 1)), np.zeros((n_groups, 1), dtype=bool), 0
     ymin = int(year.min())
@@ -89,8 +89,8 @@ def _pool_matrix(gid: np.ndarray, n_groups: int, year: np.ndarray, value: np.nda
 
 
 def _lerp_percentile(sorted_vals: np.ndarray, n: np.ndarray, q: float) -> np.ndarray:
-    """Percentil `q` (0-100, interpolacao linear) de cada linha de `sorted_vals` (ascendente,
-    so as primeiras `n` colunas contam, n >= 1). Replica `np.percentile(..., method="linear")`."""
+    """Percentile `q` (0-100, linear interpolation) of each row of `sorted_vals` (ascending,
+    only the first `n` columns count, n >= 1). Replicates `np.percentile(..., method="linear")`."""
     rows = np.arange(len(n))
     virtual = (n - 1) * (q / 100.0)
     prev = np.floor(virtual).astype("int64")
@@ -105,9 +105,9 @@ def _lerp_percentile(sorted_vals: np.ndarray, n: np.ndarray, q: float) -> np.nda
 def reference_fixed(monthly: pd.DataFrame, ref_start=None, ref_end=None,
                     min_ref_years: int = MIN_REF_YEARS,
                     max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """Referencia FIXA por (cell, series, month), sempre os 12 meses de cada par existente.
-    Colunas: cell, series, month, n_ref_years, ref_mean, ref_std (ddof=1), ref_median,
-    ref_p10, ref_p90. Estatisticas NA se n_ref_years < min_ref_years."""
+    """FIXED reference per (cell, series, month), always the 12 months of each existing pair.
+    Columns: cell, series, month, n_ref_years, ref_mean, ref_std (ddof=1), ref_median,
+    ref_p10, ref_p90. Statistics NA if n_ref_years < min_ref_years."""
     require_columns(monthly, REQUIRED)
     require_unique(monthly, ["cell", "series", "year", "month"])
     pairs = monthly[["cell", "series"]].drop_duplicates().sort_values(["cell", "series"])
@@ -125,11 +125,11 @@ def reference_fixed(monthly: pd.DataFrame, ref_start=None, ref_end=None,
     mean = vals.sum(axis=1) / safe_n
     ss = (present * (vals - mean[:, None]) ** 2).sum(axis=1)
     std = np.where(n > 1, np.sqrt(ss / np.where(n > 1, n - 1, 1)), np.nan)
-    ordered = np.sort(np.where(present, vals, np.inf), axis=1)       # pool primeiro, vazios (inf) no fim
+    ordered = np.sort(np.where(present, vals, np.inf), axis=1)       # pool first, empty slots (inf) at the end
     n1 = np.maximum(n, 1)
     rows = np.arange(len(n))
     median = (ordered[rows, (n1 - 1) // 2] + ordered[rows, n1 // 2]) / 2.0
-    _, first = np.unique(gid, return_index=True)                     # primeira linha de cada gid (0..G-1, em ordem)
+    _, first = np.unique(gid, return_index=True)                     # first row of each gid (0..G-1, in order)
     stats = pool[KEYS].iloc[first].reset_index(drop=True)
     stats["n_ref_years"] = n
     stats["ref_mean"] = np.where(ok, mean, np.nan)
@@ -148,11 +148,11 @@ def reference_fixed(monthly: pd.DataFrame, ref_start=None, ref_end=None,
 def reference_loo(monthly: pd.DataFrame, ref_start=None, ref_end=None,
                   min_ref_years: int = MIN_REF_YEARS,
                   max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """Referencia SEM O ANO AVALIADO (leave-one-out): uma linha por linha de entrada.
-    Colunas: cell, series, year, month, cell_days, valid_month, n_ref_years, ref_mean,
-    ref_std (ddof=1), n_below, n_equal (valores do pool abaixo / iguais a cell_days).
-    ref_* e n_ref_years descrevem o pool e existem tambem para linhas invalidas;
-    n_below/n_equal so existem para linhas validas. Tudo NA se n_ref_years < min_ref_years."""
+    """Reference WITHOUT THE EVALUATED YEAR (leave-one-out): one row per input row.
+    Columns: cell, series, year, month, cell_days, valid_month, n_ref_years, ref_mean,
+    ref_std (ddof=1), n_below, n_equal (pool values below / equal to cell_days).
+    ref_* and n_ref_years describe the pool and also exist for invalid rows;
+    n_below/n_equal only exist for valid rows. Everything NA if n_ref_years < min_ref_years."""
     require_columns(monthly, REQUIRED)
     require_unique(monthly, ["cell", "series", "year", "month"])
     m = monthly[REQUIRED].copy()
@@ -167,7 +167,7 @@ def reference_loo(monthly: pd.DataFrame, ref_start=None, ref_end=None,
     x = m["cell_days"].to_numpy(dtype="float64")
     vals, present, ymin = _pool_matrix(gid[in_pool], n_groups, year[in_pool], x[in_pool])
     width = vals.shape[1]
-    col = np.where(in_pool, year - ymin, 0).astype("int64")          # coluna do ano avaliado no pool
+    col = np.where(in_pool, year - ymin, 0).astype("int64")          # column of the evaluated year in the pool
     need = max(min_ref_years, 1)
     total = len(m)
     n_out = np.zeros(total, dtype="int64")
@@ -178,9 +178,9 @@ def reference_loo(monthly: pd.DataFrame, ref_start=None, ref_end=None,
     block = max(1, _BLOCK_ELEMENTS // width)
     for start in range(0, total, block):
         sl = slice(start, min(start + block, total))
-        v, pr = vals[gid[sl]], present[gid[sl]]                      # copias: (bloco x anos)
+        v, pr = vals[gid[sl]], present[gid[sl]]                      # copies: (block x years)
         own = in_pool[sl]
-        pr[np.flatnonzero(own), col[sl][own]] = False                # retira o ano avaliado do pool
+        pr[np.flatnonzero(own), col[sl][own]] = False                # removes the evaluated year from the pool
         n = pr.sum(axis=1)
         safe_n = np.where(n > 0, n, 1)
         mean = (pr * v).sum(axis=1) / safe_n

@@ -1,6 +1,6 @@
 """Restore the MODIS metrics archive from verified parts downloaded from Drive.
 
-    python data/pipeline/scripts/restore_modis.py CAMINHO_DAS_PARTES data/metrics
+    python data/pipeline/scripts/restore_modis.py PARTS_FOLDER data/metrics
 """
 import hashlib
 import json
@@ -16,7 +16,7 @@ def main():
     parts_dir = Path(sys.argv[1]).resolve()
     target = Path(sys.argv[2]).resolve()
     if target.exists():
-        raise SystemExit(f'O destino já existe: {target}. Escolha uma pasta nova.')
+        raise SystemExit(f'The destination already exists: {target}. Choose a new folder.')
     manifest = json.loads((parts_dir / 'manifest.json').read_text(encoding='utf-8'))
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='modis_restore_', dir=target.parent) as work:
@@ -25,7 +25,7 @@ def main():
             for part in manifest['parts']:
                 name = part['name']
                 if Path(name).name != name:
-                    raise ValueError('Nome de parte inválido')
+                    raise ValueError('Invalid part name')
                 path = parts_dir / name
                 digest = hashlib.sha256()
                 size = 0
@@ -35,18 +35,18 @@ def main():
                         size += len(block)
                         out.write(block)
                 if size != part['size'] or digest.hexdigest() != part['sha256']:
-                    raise ValueError(f'Parte incompleta ou alterada: {name}')
-                print(f'Verificada: {name}', flush=True)
+                    raise ValueError(f'Incomplete or modified part: {name}')
+                print(f'Verified: {name}', flush=True)
         stage = Path(work) / 'metrics'
         stage.mkdir()
         with zipfile.ZipFile(archive) as source:
             for item in source.infolist():
                 destination = (stage / item.filename).resolve()
                 if not destination.is_relative_to(stage):
-                    raise ValueError('Caminho inválido no arquivo')
+                    raise ValueError('Invalid path in the archive')
             source.extractall(stage)
         stage.rename(target)
-    print(f'Métricas restauradas em {target}')
+    print(f'Metrics restored to {target}')
 
 
 if __name__ == '__main__':

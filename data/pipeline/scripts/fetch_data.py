@@ -1,6 +1,6 @@
-"""Descarrega a pasta metrics/ da Google Drive para data/metrics/.
+"""Download the metrics/ folder from Google Drive into data/metrics/.
 
-Uso:
+Usage:
     DRIVE_METRICS_FOLDER_ID=<id> python data/pipeline/scripts/fetch_data.py
 """
 import os
@@ -15,11 +15,11 @@ DEST = Path(__file__).resolve().parents[2] / "metrics"
 def main() -> int:
     folder_id = os.environ.get("DRIVE_METRICS_FOLDER_ID")
     if not folder_id:
-        print("Defina DRIVE_METRICS_FOLDER_ID (ver data/README.md).", file=sys.stderr)
+        print("Set DRIVE_METRICS_FOLDER_ID (see data/README.md).", file=sys.stderr)
         return 1
     DEST.mkdir(parents=True, exist_ok=True)
     gdown.download_folder(id=folder_id, output=str(DEST), quiet=False)
-    print(f"Metricas em {DEST}")
+    print(f"Metrics in {DEST}")
     return 0
 
 

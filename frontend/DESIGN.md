@@ -6,7 +6,7 @@ Read this before adding or changing any UI. The goal is an interface that looks 
 
 A dark "operations room" look. The globe is the main element and fills the screen. Panels are dark glass floating over it. Ember orange appears only where something needs attention: fire, the selected area, the main action.
 
-## Colour tokens (defined in `src/index.css`)
+## Color tokens (defined in `src/index.css`)
 
 | Token | Value | Use |
 |---|---|---|
@@ -21,7 +21,7 @@ A dark "operations room" look. The globe is the main element and fills the scree
 | `--color-ember-300` | `#ffa366` | accent text on dark backgrounds |
 | `--color-cool-400` | `#5ba4ff` | values below normal (anomalies) |
 
-Data colours: the calendar uses **cividis**, which is colour-blind safe and does not compete with the ember accent. Above or below normal uses ember vs cool blue, never red vs green.
+Data colors: the calendar uses **cividis**, which is color-blind safe and does not compete with the ember accent. Above or below normal uses ember vs cool blue, never red vs green.
 
 ## Type
 

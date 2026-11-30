@@ -52,6 +52,9 @@ Docs are the source of truth, not paperwork written afterward. Check both direct
 Overclaims are the more dangerous half, because the next agent builds against the doc. Weight
 them accordingly when the doc is a contract another team reads.
 
+- **Language** — is every added or changed line (code, comments, docs, commit messages) in US
+  English? Portuguese text or British spelling in the diff is a finding → `/english-only`.
+
 ### 3. Test exhaustiveness — not "tests pass"
 
 "Tests pass" is necessary, never sufficient. Ask:
@@ -229,3 +232,4 @@ tracker's interface skill for the equivalent.
 - `/test-design` — what "exhaustive tests" actually means (lens 3 checks against it)
 - `/good-mr` — how the review's output lands in the change request (esp. disclosing what wasn't verified)
 - `/delivery-loop` — where this gate sits in the end-to-end flow
+- `/english-only` — the language rule lens 2 checks

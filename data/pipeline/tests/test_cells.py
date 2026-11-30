@@ -1,4 +1,4 @@
-"""Funcoes de celula acrescentadas a common.py: cell_to_ids, cell_center, lat_band, coarsen_cell."""
+"""Cell functions added to common.py: cell_to_ids, cell_center, lat_band, coarsen_cell."""
 import numpy as np
 import pytest
 
@@ -16,9 +16,9 @@ def test_cell_to_ids_inverts_cell_key(grid):
 
 
 def test_cell_to_ids_rejects_global_and_out_of_grid():
-    with pytest.raises(ValueError, match="fora da grelha"):
+    with pytest.raises(ValueError, match="outside the grid"):
         cell_to_ids([GLOBAL_CELL])
-    with pytest.raises(ValueError, match="fora da grelha"):
+    with pytest.raises(ValueError, match="outside the grid"):
         cell_to_ids([1800 * 3600])
 
 
@@ -29,12 +29,12 @@ def test_cell_center_is_inside_its_own_cell():
         clat, clon = cell_center(cell_key(lat, lon, grid), grid)
         assert (np.abs(clat - lat) <= grid / 2 + 1e-9).all()
         assert (np.abs(clon - lon) <= grid / 2 + 1e-9).all()
-        # o centro de uma celula cai na mesma celula
+        # the center of a cell falls in the same cell
         assert (cell_key(clat, clon, grid) == cell_key(lat, lon, grid)).all()
 
 
 def test_cell_center_exact_values():
-    # celula (ilat=1, ilon=0) a 0.1: lat 90 - 89.9 ... centro lat = -89.95, lon = -179.95
+    # cell (ilat=1, ilon=0) at 0.1: lat 90 - 89.9 ... center lat = -89.95, lon = -179.95
     key = cell_key([-89.9], [-180.0], 0.1)
     assert cell_center(key, 0.1) == (pytest.approx([-89.85]), pytest.approx([-179.95]))
 
@@ -54,5 +54,5 @@ def test_coarsen_cell_maps_fine_cells_to_the_containing_coarse_cell():
 
 
 def test_coarsen_cell_rejects_non_multiple():
-    with pytest.raises(ValueError, match="multiplo"):
+    with pytest.raises(ValueError, match="multiple"):
         coarsen_cell([0], 0.1, 0.05)

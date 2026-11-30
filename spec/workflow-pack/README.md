@@ -70,7 +70,7 @@ and hold a small number of gates that never move:
 - Every unit of work gets an **independent review** before it's called done.
 - **Ask before guessing** on anything genuinely open.
 
-Almost everything else — how the work organises itself internally, which agent does what, which
+Almost everything else — how the work organizes itself internally, which agent does what, which
 recommended option wins — matters much less than people think.
 
 ## Three ideas worth stealing even if you take nothing else

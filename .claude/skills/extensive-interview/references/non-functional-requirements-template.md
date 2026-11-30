@@ -133,7 +133,7 @@ Note. It stops the next person re-finding it the expensive way.
   `/extensive-interview`.
 - **Watch for functional requirements drifting in here** ("the planner shall see a chart") and
   send them to the FR file. The drift usually goes one way: someone writes a UX requirement,
-  then hangs behaviour off it.
+  then hangs behavior off it.
 
 ---
 
@@ -145,6 +145,6 @@ Note. It stops the next person re-finding it the expensive way.
 - Out-of-scope decisions living only in someone's memory.
 - Letting a code review override a stack choice this file already settled, instead of changing
   this file.
-- Functional behaviour smuggled in under UX.
+- Functional behavior smuggled in under UX.
 - Skipping this file because the project is "just a demo" — the demo is exactly where the
   relaxations need writing down, because that's where you're making them.

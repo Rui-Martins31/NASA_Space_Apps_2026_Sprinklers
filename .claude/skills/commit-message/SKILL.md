@@ -61,7 +61,7 @@ the information the old `type` used to.
 both stay readable — but together they make `git log --grep` lie to you. You search one spelling
 and silently miss everything filed under the other. Never vary it.
 
-**Style.** Imperative verb, capitalised after the tag ("Add", "Fix", "Stop", "Drop",
+**Style.** Imperative verb, capitalized after the tag ("Add", "Fix", "Stop", "Drop",
 "Replace"), no trailing period. Identifiers keep their real casing —
 `[BACKEND] AIR_APP_ID was a typo`.
 
@@ -199,3 +199,4 @@ fixed, or you've bundled two changes that want to be separate commits.
 - `/review-gate` — verifying the claims before you commit them
 - `/scoping` — the issue this commit points at
 - `/delivery-loop` — where committing sits in the end-to-end flow
+- `/english-only` — commit messages are in US English, like everything else in the repo

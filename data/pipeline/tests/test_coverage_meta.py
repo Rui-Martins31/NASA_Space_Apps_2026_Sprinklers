@@ -1,6 +1,6 @@
-"""Testes das metricas de meta-cobertura do Lote 4: ADD-01 (satelites ativos) e ADD-02 (dias sem deteccoes).
+"""Tests of the Batch 4 meta-coverage metrics: ADD-01 (active satellites) and ADD-02 (days with no detections).
 
-Valores esperados calculados a mao (ver comentarios em cada teste); os helpers sao locais.
+Expected values computed by hand (see the comments in each test); the helpers are local.
 """
 import datetime as dt
 import random
@@ -27,7 +27,7 @@ def cov(rows):
 
 
 def calendar(inst, start, values):
-    """Dias consecutivos a partir de `start` com as contagens dadas."""
+    """Consecutive days from `start` with the given counts."""
     d0 = dt.date.fromisoformat(start)
     return [(inst, (d0 + dt.timedelta(days=i)).isoformat(), v) for i, v in enumerate(values)]
 
@@ -37,10 +37,10 @@ def tuples(df):
 
 
 # ------------------------------------------------------------------ ADD-01
-# MODIS 2001-01: Terra c1 5 + c2 3 = 8 (ativo); Aqua c1 0 (inativo)       -> 1, "Terra"
-# MODIS 2003-02: Terra c1 1 (ativo); Aqua c1 0 + c2 2 = 2 (ativo)         -> 2, "Aqua,Terra"
-# VIIRS 2018-01: N20 c1 4 (ativo)                                         -> 1, "N20"
-# VIIRS 2018-02: N20 c1 0 (nenhum ativo)                                  -> mes ausente
+# MODIS 2001-01: Terra c1 5 + c2 3 = 8 (active); Aqua c1 0 (inactive)     -> 1, "Terra"
+# MODIS 2003-02: Terra c1 1 (active); Aqua c1 0 + c2 2 = 2 (active)       -> 2, "Aqua,Terra"
+# VIIRS 2018-01: N20 c1 4 (active)                                        -> 1, "N20"
+# VIIRS 2018-02: N20 c1 0 (none active)                                   -> month absent
 @pytest.fixture
 def obs_rows():
     return obs([
@@ -88,7 +88,7 @@ def test_add01_sum_of_cells_makes_active_and_only_zero_month_absent():
 
 
 def test_add01_mixed_case_names_untouched_and_sorted_plainly():
-    # ordem alfabetica simples: maiusculas antes de minusculas
+    # simple alphabetical order: upper case before lower case
     out = add01_active_satellites(obs([
         (1, 2010, 7, "MODIS", "aqua", 1),
         (1, 2010, 7, "MODIS", "Terra", 1),
@@ -146,9 +146,9 @@ def test_add01_random_vs_pure_python_oracle():
 
 
 # ------------------------------------------------------------------ ADD-02
-# MODIS 2000-02-27..2000-03-02 com 5,0,0,3,0 (2000 e bissexto: fevereiro tem 29 dias)
-#   2000-02: dias 27,28,29 -> n_days 3, zeros 2 (28 e 29), pct 200/3
-#   2000-03: dias 1,2      -> n_days 2, zeros 1 (dia 2), pct 50
+# MODIS 2000-02-27..2000-03-02 with 5,0,0,3,0 (2000 is a leap year: February has 29 days)
+#   2000-02: days 27,28,29 -> n_days 3, zeros 2 (28 and 29), pct 200/3
+#   2000-03: days 1,2      -> n_days 2, zeros 1 (day 2), pct 50
 def test_add02_manual_example_partial_edge_months():
     out = add02_zero_days(cov(calendar("MODIS", "2000-02-27", [5, 0, 0, 3, 0])))
     assert list(out.columns) == ADD02_COLUMNS
@@ -160,10 +160,10 @@ def test_add02_manual_example_partial_edge_months():
 
 
 def test_add02_february_lengths_and_31_30_day_months():
-    # Fev 2000 (29 dias) tudo zero -> 29/29 ; Fev 2001 (28 dias) so o dia 1 nao zero -> 27/28
+    # Feb 2000 (29 days) all zero -> 29/29 ; Feb 2001 (28 days) only day 1 not zero -> 27/28
     leap = calendar("MODIS", "2000-02-01", [0] * 29)
     non_leap = calendar("VIIRS", "2001-02-01", [9] + [0] * 27)
-    # Jan 2001 (31 dias): so os dias 1 e 2 com deteccoes -> 29 zeros ; Abr 2001 (30 dias): sem zeros
+    # Jan 2001 (31 days): only days 1 and 2 with detections -> 29 zeros ; Apr 2001 (30 days): no zeros
     jan = calendar("VIIRS", "2001-01-01", [1, 1] + [0] * 29)
     apr = calendar("VIIRS", "2001-04-01", [2] * 30)
     out = add02_zero_days(cov(leap + non_leap + jan + apr))
@@ -176,7 +176,7 @@ def test_add02_february_lengths_and_31_30_day_months():
 
 
 def test_add02_duplicates_summed_before_counting():
-    # dia 1: 0 + 4 = 4 (nao zero) ; dia 2: 0 + 0 = 0 (zero) ; dia 3: 0 + 0 + 1 = 1 (nao zero)
+    # day 1: 0 + 4 = 4 (not zero) ; day 2: 0 + 0 = 0 (zero) ; day 3: 0 + 0 + 1 = 1 (not zero)
     out = add02_zero_days(cov([
         ("MODIS", "2002-05-01", 0), ("MODIS", "2002-05-01", 4),
         ("MODIS", "2002-05-02", 0), ("MODIS", "2002-05-02", 0),
@@ -225,7 +225,7 @@ def _random_coverage(seed):
             d = (start + dt.timedelta(days=i)).isoformat()
             rows.append((inst, d, rng.choice([0, 0, 0, 3, 12])))
             if rng.random() < 0.15:
-                rows.append((inst, d, rng.choice([0, 0, 5])))  # duplicado
+                rows.append((inst, d, rng.choice([0, 0, 5])))  # duplicate
     rng.shuffle(rows)
     return rows
 
@@ -251,9 +251,9 @@ def test_add02_random_vs_pure_python_oracle_and_invariants():
     assert out["n_zero_days"].sum() == sum(1 for n in per_day.values() if n == 0)
 
 
-# ------------------------------------------------ guardas de entrada (revisao independente)
+# ------------------------------------------------ input guards (independent review)
 def test_add02_timestamps_within_the_same_day_count_as_one_day():
-    # 01-01 00:00 (0) + 01-01 12:00 (5) = 5 deteccoes nesse dia (nao e dia vazio); 01-02 00:00 (0) e dia vazio
+    # 01-01 00:00 (0) + 01-01 12:00 (5) = 5 detections that day (not an empty day); 01-02 00:00 (0) is an empty day
     c = pd.DataFrame({"instrument": "MODIS",
                       "date": pd.to_datetime(["2000-01-01 00:00", "2000-01-01 12:00", "2000-01-02 00:00"]),
                       "n_rows_global": [0, 5, 0]})

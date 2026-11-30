@@ -1,10 +1,10 @@
-"""ADD-05 (Lote 5): sensibilidade das celulas-dia ao filtro de `type`.
+"""ADD-05 (Batch 5): sensitivity of the cell-days to the `type` filter.
 
-Funcao pura: DataFrame no esquema de processed/ -> tabela "tidy" ordenada pelas chaves.
-A confianca e sempre `n`/`h` (NA e `l` ficam fora em todas as variantes); o que varia e o
-filtro de `type`. A chave e a celula (`cell`, de `cell_key`; `country` ja nao e chave) e a tabela
-inclui linhas globais `cell == GLOBAL_CELL` que somam as celulas. Convencoes em
-spec/metodologia_metricas.md (7F, linha ADD-05).
+Pure function: DataFrame in the processed/ schema -> "tidy" table sorted by the keys.
+Confidence is always `n`/`h` (NA and `l` are excluded in every variant); what varies is the
+`type` filter. The key is the cell (`cell`, from `cell_key`; `country` is no longer a key) and the table
+includes global rows `cell == GLOBAL_CELL` that sum the cells. Conventions in
+spec/metodologia_metricas.md (7F, ADD-05 row).
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def _empty() -> pd.DataFrame:
 
 
 def _variant_mask(work: pd.DataFrame, spec: dict) -> pd.Series:
-    """Linhas que passam uma variante: confianca n/h E (type permitido, ou type NA e
+    """Rows that pass a variant: confidence n/h AND (allowed type, or NA type and
     include_na_type)."""
     type_na = work["type"].isna().to_numpy()
     if spec["types"] is None:
@@ -51,24 +51,24 @@ def _variant_mask(work: pd.DataFrame, spec: dict) -> pd.Series:
 
 def add05_type_sensitivity(df: pd.DataFrame, variants: dict | None = None,
                            grid_deg: float = GRID_DEG) -> pd.DataFrame:
-    """ADD-05: por (celula, ano, instrumento) e variante do filtro de `type`, linhas que a
-    passam (`n_eligible`), pares distintos (celula, dia) (`n_cell_days`; por celula e o nº de dias
-    distintos dessa celula) e a variacao percentual de celulas-dia face a `default` (NA se o
-    default tiver 0).
+    """ADD-05: per (cell, year, instrument) and `type` filter variant, the rows that
+    pass it (`n_eligible`), distinct (cell, day) pairs (`n_cell_days`; per cell it is the number of
+    distinct days of that cell) and the percentage change in cell-days relative to `default` (NA if
+    default has 0).
 
-    Colunas: cell, year, instrument, variant, n_eligible, n_cell_days, delta_cell_days_pct.
-    Para alem das linhas por celula (esparsas: so celulas com pelo menos uma linha em alguma
-    variante; as variantes sem linhas tem contagens 0) ha, por (ano, instrumento, variante), uma
-    linha global `cell == GLOBAL_CELL` com as contagens somadas sobre as celulas e o delta
-    recalculado a partir dessas somas (os deltas das celulas nao se somam). Ordenada por
-    (cell, year, instrument, variant), logo as linhas globais vem primeiro.
+    Columns: cell, year, instrument, variant, n_eligible, n_cell_days, delta_cell_days_pct.
+    Besides the per-cell rows (sparse: only cells with at least one row in some
+    variant; variants with no rows have counts of 0) there is, per (year, instrument, variant), one
+    global row `cell == GLOBAL_CELL` with the counts summed over the cells and the delta
+    recomputed from those sums (the cells' deltas do not add up). Sorted by
+    (cell, year, instrument, variant), so the global rows come first.
 
-    Linhas com data invalida ou coordenadas invalidas ficam fora. `variants` tem de conter a
-    chave `default`. A variante de grelha nao existe aqui (e do L7).
+    Rows with an invalid date or invalid coordinates are left out. `variants` must contain the
+    `default` key. The grid variant does not exist here (it belongs to L7).
     """
     variants = DEFAULT_VARIANTS if variants is None else variants
     if "default" not in variants:
-        raise ValueError("variants tem de conter a chave 'default'")
+        raise ValueError("variants must contain the 'default' key")
     require_columns(df, REQUIRED)
 
     date = parse_dates(df["acq_date"]).reset_index(drop=True)
@@ -109,7 +109,7 @@ def add05_type_sensitivity(df: pd.DataFrame, variants: dict | None = None,
     for c in ("n_eligible", "n_cell_days"):
         per_cell[c] = per_cell[c].fillna(0).astype("int64")
 
-    # linhas globais: so as contagens somam (celulas distintas => pares (celula, dia) distintos)
+    # global rows: only the counts add up (distinct cells => distinct (cell, day) pairs)
     total = (per_cell.groupby(["year", "instrument", "variant"], sort=True, observed=True)
              [["n_eligible", "n_cell_days"]].sum().reset_index())
     total["cell"] = GLOBAL_CELL

@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-CELL = 1001            # celula "principal" dos testes; CELL + 1 faz o papel da segunda celula
+CELL = 1001            # the tests' "main" cell; CELL + 1 plays the role of the second cell
 
 
 def monthly(*changes):

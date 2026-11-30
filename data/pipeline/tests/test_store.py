@@ -1,4 +1,4 @@
-"""store.py: colunas de celula, ordenacao, particoes, destinos Memory/Parquet, publicacao, _runs."""
+"""store.py: cell columns, sorting, partitions, Memory/Parquet sinks, publishing, _runs."""
 import json
 
 import numpy as np
@@ -23,7 +23,7 @@ def test_add_cell_columns_values_and_dtypes():
     out = add_cell_columns(monthly(), 0.01)
     assert list(out.columns[:6]) == ["cell", "ilat", "ilon", "lat", "lon", "lat_band"]
     assert out["ilat"].dtype == np.int32 and out["lat_band"].dtype == np.int8
-    # centro = celula de 0.01 que contem o ponto
+    # center = the 0.01 cell that contains the point
     assert out.loc[0, "lat"] == pytest.approx(38.725) and out.loc[0, "lon"] == pytest.approx(-9.135)
     assert out.loc[0, "ilat"] == int((38.7223 + 90) / 0.01) and out.loc[0, "lat_band"] == 12
 
@@ -33,13 +33,13 @@ def test_add_cell_columns_global_rows_get_na():
     out = add_cell_columns(df, 0.1)
     assert out["ilat"].isna().tolist() == [True, False]
     assert str(out["ilat"].dtype) == "Int32" and str(out["lat_band"].dtype) == "Int8"
-    assert default_partitions(out.assign(series="x")) == ["series"]  # lat_band sai com linhas globais
+    assert default_partitions(out.assign(series="x")) == ["series"]  # lat_band is dropped with global rows
 
 
 def test_add_cell_columns_requires_cell_and_rejects_bad_cell():
     with pytest.raises(ValueError, match="'cell'"):
         add_cell_columns(pd.DataFrame({"x": [1]}))
-    with pytest.raises(ValueError, match="fora da grelha"):
+    with pytest.raises(ValueError, match="outside the grid"):
         add_cell_columns(pd.DataFrame({"cell": [-5]}))
 
 
@@ -107,8 +107,8 @@ def test_parquet_sink_failed_write_keeps_previous_table(tmp_path):
 
 
 def test_parquet_sink_read_missing_raises(tmp_path):
-    with pytest.raises(FileNotFoundError, match="nao existe"):
-        ParquetSink(tmp_path).read("nada")
+    with pytest.raises(FileNotFoundError, match="does not exist"):
+        ParquetSink(tmp_path).read("nothing")
 
 
 def test_write_from_parquet_consolidates_sorts_and_partitions(tmp_path):
@@ -123,7 +123,7 @@ def test_write_from_parquet_consolidates_sorts_and_partitions(tmp_path):
     assert len(back) == 3 and back["cell_days"].sum() == 8
     assert (tmp_path / "out" / "l1_cal_monthly" / "series=combined").is_dir()
     with pytest.raises(Exception):
-        sink.write_from_parquet("x", str(parts / "nada*.parquet"))
+        sink.write_from_parquet("x", str(parts / "nothing*.parquet"))
     assert not (tmp_path / "out" / "x").exists()
 
 
@@ -139,7 +139,7 @@ def test_write_from_parquet_without_partitions_makes_a_folder_and_accepts_a_file
     assert (tmp_path / "out" / "t").is_dir() and sink.exists("t")
     back = sink.read("t")
     assert len(back) == 3 and back["ilat"].is_monotonic_increasing
-    with pytest.raises(ValueError, match="vazia"):
+    with pytest.raises(ValueError, match="empty"):
         sink.write_from_parquet("u", [])
 
 

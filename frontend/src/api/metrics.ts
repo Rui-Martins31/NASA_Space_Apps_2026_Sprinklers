@@ -122,9 +122,9 @@ async function mockMetric(code: string, q: AreaQuery): Promise<MetricResponse> {
         return {
           feature: code,
           value: [
-            { key: 'Vegetação (presumido)', value: Math.round(2900 * scale) },
-            { key: 'Fonte estática', value: Math.round(40 * scale) },
-            { key: 'Desconhecido', value: Math.round(80 * scale) },
+            { key: 'Vegetation (presumed)', value: Math.round(2900 * scale) },
+            { key: 'Static source', value: Math.round(40 * scale) },
+            { key: 'Unknown', value: Math.round(80 * scale) },
           ],
         }
       return {
@@ -138,12 +138,12 @@ async function mockMetric(code: string, q: AreaQuery): Promise<MetricResponse> {
         ],
       }
     case 'interval':
-      return { feature: code, value: { value: 1.82, low: 1.61, high: 2.05 }, unit: 'multiplicador' }
+      return { feature: code, value: { value: 1.82, low: 1.61, high: 2.05 }, unit: 'multiplier' }
     default: {
       const base: Record<string, [number, string?]> = {
         cal_01: [3158 * scale],
         cal_05: [3158 * scale],
-        cal_08: [125 * scale, 'Média de 25 anos completos (2001–2025)'],
+        cal_08: [125 * scale, 'Mean of 25 complete years (2001–2025)'],
         cal_10: [612 * scale],
         his_03: [-(r() * 4)],
         his_04: [-(r() * 80)],

@@ -34,7 +34,7 @@ def bounding_box(lat, lon, radius_km):
 
     # How far east/west the circle reaches. Degrees of longitude shrink towards
     # the poles, and the widest point of the circle is slightly poleward of its
-    # centre, so this is not simply dlat / cos(lat).
+    # center, so this is not simply dlat / cos(lat).
     dlon = math.degrees(math.asin(min(1.0, math.sin(math.radians(dlat)) / math.cos(math.radians(lat)))))
     lon_min, lon_max = lon - dlon, lon + dlon
     if lon_min < -180:
@@ -63,15 +63,15 @@ def in_circle(query, lat, lon):
 
 
 def chunks_in_circle(query, size=config.CHUNK_SIZE_DEG):
-    """How many grid chunks belong to the circle (their centre is inside it), empty ones included.
+    """How many grid chunks belong to the circle (their center is inside it), empty ones included.
 
     The grid is too fine to test every chunk (millions for a large circle), so
-    it works one grid row at a time: at the latitude of the row's centres, the
-    circle covers the longitudes lon ± half_width, and the chunk centres in
+    it works one grid row at a time: at the latitude of the row's centers, the
+    circle covers the longitudes lon ± half_width, and the chunk centers in
     that range are counted without visiting them.
     """
     lat0, lon0 = math.radians(query["lat"]), query["lon"]
-    angle = query["radius"] / config.EARTH_RADIUS_KM  # radius as an angle at the centre of the Earth
+    angle = query["radius"] / config.EARTH_RADIUS_KM  # radius as an angle at the center of the Earth
     n_rows, n_cols = round(180 / size), round(360 / size)
     box = query_box(query)
 
@@ -81,7 +81,7 @@ def chunks_in_circle(query, size=config.CHUNK_SIZE_DEG):
     for row in range(first_row, last_row + 1):
         lat = math.radians(-90 + (row + 0.5) * size)
         # Spherical law of cosines: the points of this latitude at exactly `angle`
-        # from the centre are lon0 ± half_width.
+        # from the center are lon0 ± half_width.
         denominator = math.cos(lat) * math.cos(lat0)
         if denominator <= 0:
             continue
@@ -92,7 +92,7 @@ def chunks_in_circle(query, size=config.CHUNK_SIZE_DEG):
             total += n_cols  # the whole latitude is inside (the circle contains a pole)
             continue
         half_width = math.degrees(math.acos(cos_half_width))
-        # Columns whose centre, -180 + (col + 0.5) * size, is within lon0 ± half_width.
+        # Columns whose center, -180 + (col + 0.5) * size, is within lon0 ± half_width.
         # Counting unwrapped column numbers also handles the 180° meridian.
         first_col = math.ceil((lon0 - half_width + 180) / size - 0.5)
         last_col = math.floor((lon0 + half_width + 180) / size - 0.5)

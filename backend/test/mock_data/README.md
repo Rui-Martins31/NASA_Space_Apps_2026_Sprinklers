@@ -8,11 +8,11 @@ itself, so the real database only needs range queries on `lat` and `lon`.
 | File | One row per | Columns |
 |---|---|---|
 | `hotspots.csv` | detection | `lat`, `lon`, `date_time` (ISO-8601, UTC), `confidence_class` (`low`/`nominal`/`high`), `instrument` (`MODIS`/`VIIRS`), `satellite` (`Terra`/`Aqua`/`N20`), `type` (0/2/3, empty = unknown), `daynight` (`D`/`N`), `frp` (MW, empty = missing), `pixel_area_km2` |
-| `chunk_counts.csv` | chunk × month with activity | `lat`, `lon` (chunk centre), `year`, `month`, `count` (cell-days) |
-| `chunk_means.csv` | chunk × calendar month | `lat`, `lon` (chunk centre), `month`, `mean` (mean monthly `count` over the reference years) |
+| `chunk_counts.csv` | chunk × month with activity | `lat`, `lon` (chunk center), `year`, `month`, `count` (cell-days) |
+| `chunk_means.csv` | chunk × calendar month | `lat`, `lon` (chunk center), `month`, `mean` (mean monthly `count` over the reference years) |
 | `chunk_metrics.csv.gz` | metric × chunk × time | `metric`, `lat`, `lon`, `year`, `month`, `date`, `key`, `value`, `low`, `high` (gzipped CSV, ~20 MB unpacked) |
 
-- Chunks are 0.01° cells; a chunk belongs to a circle when its centre is inside it.
+- Chunks are 0.01° cells; a chunk belongs to a circle when its center is inside it.
 - A cell-day is a chunk with at least one **eligible** detection (`type` 0, confidence nominal or high) on a UTC day; MODIS and VIIRS together count once.
 - Missing rows mean zero: a chunk with no activity in a month has no `chunk_counts` row.
 - `count` and `mean` are **additive** over chunks: the backend adds them up for the circle.

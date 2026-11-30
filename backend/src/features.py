@@ -6,7 +6,7 @@ feature:
   2. drops the rows in the corners of the box, outside the circle;
   3. adds up what is left (counts and means are both sums over chunks).
 
-A chunk belongs to the circle when its centre is inside it. Chunk data is
+A chunk belongs to the circle when its center is inside it. Chunk data is
 monthly, so a period that starts or ends mid-month includes that whole month.
 """
 

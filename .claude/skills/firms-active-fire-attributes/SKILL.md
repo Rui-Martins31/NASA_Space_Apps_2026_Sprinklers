@@ -1,13 +1,13 @@
 ---
 name: firms-active-fire-attributes
-description: "Explains the columns in NASA FIRMS MODIS and VIIRS active fire data. Use when reading, cleaning, harmonising, or analysing detections from annual country archives, CSV files, shapefiles, or the FIRMS API."
+description: "Explains the columns in NASA FIRMS MODIS and VIIRS active fire data. Use when reading, cleaning, harmonizing, or analyzing detections from annual country archives, CSV files, shapefiles, or the FIRMS API."
 ---
 
 # NASA FIRMS active fire data attributes (MODIS and VIIRS)
 
 ## What a detection represents
 
-Treat each row as a thermal anomaly detected in a pixel during a satellite overpass. The coordinates mark the centre of the pixel. One fire can produce several detections in different pixels or overpasses, and several small fires can fall within the same pixel.
+Treat each row as a thermal anomaly detected in a pixel during a satellite overpass. The coordinates mark the center of the pixel. One fire can produce several detections in different pixels or overpasses, and several small fires can fall within the same pixel.
 
 | Attribute | MODIS | VIIRS |
 | --- | --- | --- |
@@ -21,8 +21,8 @@ Use Suomi NPP data for historical analyses. For new VIIRS detections, check avai
 
 ## Common columns
 
-- `latitude` and `longitude` give the pixel centre in decimal degrees.
-- `scan` and `track` give the pixel dimensions in **kilometres**, across the scan and along the satellite track, respectively. The dimensions vary with the viewing angle. Use `scan * track` to approximate the pixel area in km². Use a dedicated burned area product to measure the area burned.
+- `latitude` and `longitude` give the pixel center in decimal degrees.
+- `scan` and `track` give the pixel dimensions in **kilometers**, across the scan and along the satellite track, respectively. The dimensions vary with the viewing angle. Use `scan * track` to approximate the pixel area in km². Use a dedicated burned area product to measure the area burned.
 - `acq_date` and `acq_time` give the acquisition date and time in **UTC**. The project CSV files use `YYYY-MM-DD` and `HHMM`. Preserve `acq_time` as text. If it contains fewer than four digits, pad it with leading zeros and validate the time before combining the fields into a timestamp. The value `0814` corresponds to 08:14 UTC.
 - `instrument` identifies the sensor (`MODIS` or `VIIRS`). `satellite` identifies the platform that carries it.
 - `version` identifies the collection, revision, or processing stream, depending on the product. Preserve the original value as **text**, including values such as `6.03` and `2`. The suffixes `URT`, `RT`, and `NRT` indicate ultra-real-time, real-time, and near-real-time processing. Confirm the collection, revision, and standard processing (SP) status in the source or product metadata.
@@ -48,13 +48,13 @@ To attribute ignition to human or natural causes, use an incident record with an
 
 ## VIIRS 375 m columns
 
-- `bright_ti4` and `bright_ti5` are the brightness temperatures of channels I-4 and I-5, in kelvin. Some web services show them as `brightness` and `brightness_2`. Check `instrument` and confirm the product before normalising these names.
+- `bright_ti4` and `bright_ti5` are the brightness temperatures of channels I-4 and I-5, in kelvin. Some web services show them as `brightness` and `brightness_2`. Check `instrument` and confirm the product before normalizing these names.
 - `satellite` uses `N` for Suomi NPP, `N20` for NOAA-20 (JPSS-1), and `N21` for NOAA-21 (JPSS-2).
-- `confidence` uses `l` (low), `n` (nominal), and `h` (high) in the project CSV files. Normalise the full labels when the source uses them. Low confidence in daytime detections can be associated with sun glint and weaker thermal anomalies. High confidence can indicate saturated pixels. NASA documents spurious low-confidence night-time detections in the South Atlantic Magnetic Anomaly region and their removal from FIRMS NRT data.
+- `confidence` uses `l` (low), `n` (nominal), and `h` (high) in the project CSV files. Normalize the full labels when the source uses them. Low confidence in daytime detections can be associated with sun glint and weaker thermal anomalies. High confidence can indicate saturated pixels. NASA documents spurious low-confidence night-time detections in the South Atlantic Magnetic Anomaly region and their removal from FIRMS NRT data.
 - `frp` combines measurements at 375 m and 750 m to account for I-4 channel saturation. The algorithm can divide the estimated power of a 750 m pixel among the corresponding 375 m fire pixels. In some cases, a valid detection can have a null or zero FRP value.
 - `type` is present in both annual VIIRS CSV files in the project. In May 2025, NASA corrected an error in revisions 1 and 2 of the monthly `Vxx14IMGML` product that could classify static sources as presumed vegetation fires. The affected products were reprocessed as revision 3. Confirm the revision at the source before relying on this field as a filter. A CSV value of `2` alone is insufficient to identify the monthly product revision.
 
-## Field mappings for harmonising MODIS and VIIRS
+## Field mappings for harmonizing MODIS and VIIRS
 
 | Concept | MODIS | VIIRS |
 | --- | --- | --- |

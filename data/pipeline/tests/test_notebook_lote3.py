@@ -1,11 +1,11 @@
-"""Testes do notebook 04 (L3, por celula): executam as celulas reais sobre tabelas L1 sinteticas.
+"""Tests of notebook 04 (L3, per cell): they run the real cells on synthetic L1 tables.
 
-Mundo sintetico (grelha 0.01, MODIS, cobertura global diaria 2001-2006 exceto 2003-07-14/15):
-  A (10.05, 20.05) : marco com 5, 10, 15, 20, 25, 30 celulas-dia em 2001..2006 (faixa 10)
-  C (10.05, 20.15) : marco com 7 celulas-dia todos os anos (faixa 10, a mesma faixa de A)
-  B (40.05, -3.05) : marco de 2002 e 2003 com 3 celulas-dia (so 2 anos ativos: podada com 5; faixa 13)
-  D (50.05,  5.05) : so 2004 (1 ano ativo: podada sempre; faixa 14)
-Julho de 2003 tem 2 dias de cobertura desconhecida, logo o ano 2003 e julho de 2003 sao invalidos.
+Synthetic world (0.01 grid, MODIS, daily global coverage 2001-2006 except 2003-07-14/15):
+  A (10.05, 20.05) : March with 5, 10, 15, 20, 25, 30 cell-days in 2001..2006 (band 10)
+  C (10.05, 20.15) : March with 7 cell-days every year (band 10, the same band as A)
+  B (40.05, -3.05) : March of 2002 and 2003 with 3 cell-days (only 2 active years: pruned with 5; band 13)
+  D (50.05,  5.05) : 2004 only (1 active year: always pruned; band 14)
+July 2003 has 2 days of unknown coverage, so the year 2003 and July 2003 are invalid.
 """
 import ast
 import contextlib
@@ -37,9 +37,9 @@ A, C, B, D = (10.05, 20.05), (10.05, 20.15), (40.05, -3.05), (50.05, 5.05)
 YEARS = range(2001, 2007)
 
 
-# --------------------------------------------------------------------------- notebook e mundo
+# --------------------------------------------------------------------------- notebook and world
 def notebook_cells(name=NOTEBOOK):
-    """(repo, {tag: codigo}) com as celulas de codigo etiquetadas por `# cell: <tag>`."""
+    """(repo, {tag: code}) with the code cells tagged by `# cell: <tag>`."""
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "data/pipeline/notebooks" / name).read_text(encoding="utf-8"))
     sources = {}
@@ -48,7 +48,7 @@ def notebook_cells(name=NOTEBOOK):
             continue
         source = "".join(cell["source"])
         ast.parse(source)
-        assert cell["outputs"] == [] and cell["execution_count"] is None      # notebook limpo
+        assert cell["outputs"] == [] and cell["execution_count"] is None      # clean notebook
         if source.startswith("# cell: "):
             sources[source.splitlines()[0][len("# cell: "):]] = source
     return repo, sources
@@ -59,7 +59,7 @@ def cell_of(point, grid=0.01):
 
 
 def cell_days_of(point, per_year, month=3, grid=0.01):
-    """Celulas-dia (esquema de `eligible_cell_days`): `per_year` = {ano: n}, dias 1..n do mes."""
+    """Cell-days (`eligible_cell_days` schema): `per_year` = {year: n}, days 1..n of the month."""
     rows = [(pd.Timestamp(year, month, day), "MODIS", "Terra") for year, n in per_year.items() for day in range(1, n + 1)]
     out = pd.DataFrame(rows, columns=["date", "instrument", "satellite"])
     out.insert(1, "cell", cell_of(point, grid))
@@ -83,8 +83,8 @@ def world_coverage():
 
 
 def world_obs01():
-    """Contagens brutas por celula: MODIS 2003-03 tem Terra (5 + 3), Aqua (0 + 1: so ativo somando as celulas) e
-    um satelite sem nenhuma observacao; VIIRS 2004-06 tem N20 (celula B)."""
+    """Raw counts per cell: MODIS 2003-03 has Terra (5 + 3), Aqua (0 + 1: only active when summing the cells) and
+    a satellite with no observation at all; VIIRS 2004-06 has N20 (cell B)."""
     rows = [(cell_of(A), 2003, 3, "MODIS", "Terra", 5), (cell_of(C), 2003, 3, "MODIS", "Terra", 3),
             (cell_of(A), 2003, 3, "MODIS", "Aqua", 0), (cell_of(C), 2003, 3, "MODIS", "Aqua", 1),
             (cell_of(A), 2003, 3, "MODIS", "Zero", 0), (cell_of(B), 2004, 6, "VIIRS", "N20", 2)]
@@ -92,7 +92,7 @@ def world_obs01():
 
 
 def write_l1(metrics, grid=0.01, stats_grid=None, cell_days=None, with_runs=True, obs01=None):
-    """Grava as tabelas L1 que o notebook 02 publicaria (com as funcoes reais de calendar_metrics)."""
+    """Save the L1 tables that notebook 02 would publish (with the real calendar_metrics functions)."""
     cell_days = world_cell_days() if cell_days is None else cell_days
     coverage = world_coverage()
     sink = ParquetSink(metrics)
@@ -147,11 +147,11 @@ def pick(table, **where):
 
 def one(table, **where):
     rows = pick(table, **where)
-    assert len(rows) == 1, f"{len(rows)} linhas para {where}"
+    assert len(rows) == 1, f"{len(rows)} rows for {where}"
     return rows.iloc[0]
 
 
-# --------------------------------------------------------------------------- testes
+# --------------------------------------------------------------------------- tests
 def test_notebook_has_the_expected_parameters_and_tags(tmp_path):
     source, _, _, namespace = prepare(tmp_path)
     assert set(source) == {"params", "defs", "run", "publish", "verify"}
@@ -161,7 +161,7 @@ def test_notebook_has_the_expected_parameters_and_tags(tmp_path):
     assert (namespace["MAX_UNKNOWN_DAYS"], namespace["START"], namespace["END"], namespace["FORCE"]) == (0, None, None, False)
     text = "".join(source.values())
     for obsolete in ("atomic_write", "_log_lote3", "_params_lote3", "country", "cal10", "cal11", "l1_cal_daily"):
-        assert obsolete not in text.replace("CAL-10 e CAL-11", "")
+        assert obsolete not in text.replace("CAL-10 and CAL-11", "")
 
 
 def test_roundtrip_values_ordering_and_clean_outputs(tmp_path):
@@ -169,18 +169,18 @@ def test_roundtrip_values_ordering_and_clean_outputs(tmp_path):
     before = snapshot(metrics)
     run_all(namespace, source)
     sink = ParquetSink(metrics)
-    assert {n for n in sink.names() if n.startswith("l3_")} == L3_TABLES      # sem CAL-10/CAL-11
+    assert {n for n in sink.names() if n.startswith("l3_")} == L3_TABLES      # no CAL-10/CAL-11
     assert not list(metrics.rglob("*.tmp")) and not list(metrics.rglob("*.old"))
-    assert snapshot(metrics) == before                                           # entradas L1 intactas
+    assert snapshot(metrics) == before                                           # L1 inputs untouched
     for name in L3_TABLES:
         table = sink.read(name)
         assert CELL_COLUMNS <= set(table.columns) and "country" not in table.columns
-        assert set(table["cell"]) == {cell_of(A), cell_of(C)}                   # B (2 anos) e D (1 ano) foram podadas
+        assert set(table["cell"]) == {cell_of(A), cell_of(C)}                   # B (2 years) and D (1 year) were pruned
         assert (table["cell"] != GLOBAL_CELL).all()
-        for _, part in table.groupby(["series", "lat_band"]):                   # ordenada por (ilat, ilon) por particao
+        for _, part in table.groupby(["series", "lat_band"]):                   # sorted by (ilat, ilon) per partition
             pairs = list(zip(part["ilat"], part["ilon"]))
             assert pairs == sorted(pairs)
-    # valores a mao da celula A (modis; julho de 2003 invalido -> o ano 2003 tambem)
+    # hand-computed values for cell A (modis; July 2003 invalid -> the year 2003 too)
     a = cell_of(A)
     t = sink.read("l3_cal05_total_period")
     row = one(t, cell=a, series="modis")
@@ -190,7 +190,7 @@ def test_roundtrip_values_ordering_and_clean_outputs(tmp_path):
     assert (row.year, row.month, row.cell_days, row.n_valid_months) == (2006, 3, 30, 71)
     row = one(sink.read("l3_cal07_peak_year"), cell=a, series="modis")
     assert (row.year, row.cell_days, row.n_valid_years) == (2006, 30, 5)
-    row = one(sink.read("l3_cal08_annual_mean"), cell=a, series="modis")           # 2003 excluido: (5+10+20+25+30)/5
+    row = one(sink.read("l3_cal08_annual_mean"), cell=a, series="modis")           # 2003 excluded: (5+10+20+25+30)/5
     assert (row.n_years, row.mean_cell_days, row.years_included) == (5, 18.0, "2001,2002,2004,2005,2006")
     cal09 = sink.read("l3_cal09_monthly_mean")
     row = one(cal09, cell=a, series="modis", month=3)
@@ -210,8 +210,8 @@ def test_roundtrip_values_ordering_and_clean_outputs(tmp_path):
     h4 = sink.read("l3_his04_anomaly_pct")
     assert one(h4, cell=a, series="modis", year=2006, month=3).anomaly_pct == 100.0
     assert one(h4, cell=a, series="modis", year=2001, month=3).anomaly_pct == -75.0
-    assert pd.isna(one(h4, cell=a, series="modis", year=2006, month=4).anomaly_pct)     # referencia 0
-    # _runs: uma linha por lote, escrita com as tabelas todas
+    assert pd.isna(one(h4, cell=a, series="modis", year=2006, month=4).anomaly_pct)     # reference 0
+    # _runs: one row per batch, written with all the tables
     runs = sink.read("_runs")
     assert runs.lote.tolist() == ["lote1", "lote3"]
     row = runs[runs.lote == "lote3"].iloc[0]
@@ -233,7 +233,7 @@ def test_cell_sums_equal_the_l1_totals_and_the_dense_row_count(tmp_path):
     pd.testing.assert_series_equal(total.astype("int64"), expected.astype("int64"), check_names=False)
     assert expected.to_dict() == {"combined": 147, "modis": 147}
     n_months = sink.read("l1_meta_month_validity").groupby("series").size()
-    assert len(sink.read("l3_his03_anomaly_abs")) == 2 * int(n_months.sum())       # 2 celulas x (modis + combined) x 72 meses
+    assert len(sink.read("l3_his03_anomaly_abs")) == 2 * int(n_months.sum())       # 2 cells x (modis + combined) x 72 months
     assert len(sink.read("l3_his04_anomaly_pct")) == len(sink.read("l3_his03_anomaly_abs"))
 
 
@@ -244,13 +244,13 @@ def test_small_chunks_give_the_same_tables_and_min_active_years_controls_pruning
     assert sorted(p.name for p in (metrics / "_partial_lote3").iterdir()) == ["b10_c0"]
     namespace.update(CHUNK_CELLS=1)
     run_all(namespace, source)
-    assert sorted(p.name for p in (metrics / "_partial_lote3").iterdir()) == ["b10_c0", "b10_c1"]   # stale b10_c0 refeita; 2 fatias
+    assert sorted(p.name for p in (metrics / "_partial_lote3").iterdir()) == ["b10_c0", "b10_c1"]   # stale b10_c0 redone; 2 slices
     for name, table in reference.items():
         keys = [c for c in ("cell", "series", "year", "month") if c in table.columns]
         got = ParquetSink(metrics).read(name)
         pd.testing.assert_frame_equal(got.sort_values(keys).reset_index(drop=True),
                                       table.sort_values(keys).reset_index(drop=True))
-    # com 2 anos a faixa 13 (celula B) entra, noutra faixa; D (1 ano) continua de fora
+    # with 2 years band 13 (cell B) is included, in another band; D (1 year) is still out
     namespace.update(MIN_ACTIVE_YEARS=2, CHUNK_CELLS=1)
     run_all(namespace, source)
     sink = ParquetSink(metrics)
@@ -284,25 +284,25 @@ def test_resume_reuses_slices_and_invalidates_on_changes(tmp_path):
     files = {p: p.stat().st_mtime_ns for p in part.rglob("*.parquet")}
     assert len(files) == 2 * len(L3_TABLES)
     run_all(namespace, source)
-    assert {p: p.stat().st_mtime_ns for p in part.rglob("*.parquet")} == files          # nada foi recalculado
+    assert {p: p.stat().st_mtime_ns for p in part.rglob("*.parquet")} == files          # nothing was recomputed
     namespace["FORCE"] = True
     run_all(namespace, source)
-    assert all(p.stat().st_mtime_ns != files[p] for p in files)                          # FORCE refaz tudo
+    assert all(p.stat().st_mtime_ns != files[p] for p in files)                          # FORCE redoes everything
     namespace["FORCE"] = False
     files = {p: p.stat().st_mtime_ns for p in part.rglob("*.parquet")}
-    marker.write_text("{")                                                                # marcador corrompido: so essa fatia
-    (part / "b10_c1" / "l3_cal05_total_period.parquet").unlink()                          # saida em falta: so essa fatia
+    marker.write_text("{")                                                                # corrupted marker: only that slice
+    (part / "b10_c1" / "l3_cal05_total_period.parquet").unlink()                          # missing output: only that slice
     run_all(namespace, source)
     now = {p: p.stat().st_mtime_ns for p in part.rglob("*.parquet")}
     assert all(now[p] != files[p] for p in files)
     assert json.loads(marker.read_text())["n_cells"] == 1
     files = now
-    namespace["MIN_REF_YEARS"] = 3                                                        # parametro de referencia mudou
+    namespace["MIN_REF_YEARS"] = 3                                                        # the reference parameter changed
     run_all(namespace, source)
     assert all(p.stat().st_mtime_ns != files[p] for p in files)
     assert one(ParquetSink(metrics).read("l3_cal09_monthly_mean"), cell=cell_of(A), series="modis", month=7).mean_cell_days == 0.0
     files = {p: p.stat().st_mtime_ns for p in part.rglob("*.parquet")}
-    write_l1(metrics, cell_days=world_cell_days().iloc[:-5])                              # o notebook 02 refez o L1 (sem D)
+    write_l1(metrics, cell_days=world_cell_days().iloc[:-5])                              # notebook 02 redid L1 (without D)
     run_all(namespace, source)
     assert all(p.stat().st_mtime_ns != files[p] for p in files)
 
@@ -318,7 +318,7 @@ def test_stats_grid_uses_the_stats_tables_and_the_coarser_cells(tmp_path):
     assert one(table, cell=cell_of(A, 0.1), series="modis").cell_days == 105
     assert json.loads(sink.read("_runs").params.iloc[1])["inputs"] == ["l1_stats_cal_monthly", "l1_stats_cal_annual"]
     assert sink.read("_runs").grid_deg.tolist() == [0.01, 0.01]
-    second = tmp_path / "second"                                                  # L1 sem as tabelas l1_stats_*
+    second = tmp_path / "second"                                                  # L1 without the l1_stats_* tables
     second.mkdir()
     source2, metrics2, sink2, namespace2 = prepare(second, with_runs=False)
     namespace2["STATS_GRID_DEG"] = 0.1
@@ -336,7 +336,7 @@ def test_grid_must_match_the_lote1_run(tmp_path):
     with pytest.raises(ValueError, match="stats_grid_deg"):
         run_all(namespace, source, ("defs", "run"))
     namespace.update(GRID_DEG=0.01, STATS_GRID_DEG=0.015)
-    with pytest.raises(ValueError):                                                       # nao e multiplo
+    with pytest.raises(ValueError):                                                       # not a multiple
         run_all(namespace, source, ("defs",))
 
 
@@ -358,10 +358,10 @@ def test_runs_is_written_last_and_a_failing_slice_leaves_no_run(tmp_path):
     original = namespace["write_run"]
     namespace["write_run"] = lambda sink, *a, **k: (seen.append(set(sink.names())), original(sink, *a, **k))[1]
     run_all(namespace, source, ("run", "publish", "verify"))
-    assert len(seen) == 1 and L3_TABLES <= seen[0]                    # quando _runs e chamado ja existem as 8 tabelas
-    assert "_runs" in seen[0]                                         # so a linha lote1 existia; lote3 vem depois
+    assert len(seen) == 1 and L3_TABLES <= seen[0]                    # when _runs is called the 8 tables already exist
+    assert "_runs" in seen[0]                                         # only the lote1 row existed; lote3 comes after
     assert ParquetSink(metrics).read("_runs").lote.tolist() == ["lote1", "lote3"]
-    # uma execucao que falha a meio (2a fatia) nao regista o lote nem publica tabelas novas
+    # a run that fails halfway (2nd slice) does not record the batch or publish new tables
     fresh = tmp_path / "fresh"
     fresh.mkdir()
     source, metrics, sink, namespace = prepare(fresh)
@@ -372,15 +372,15 @@ def test_runs_is_written_last_and_a_failing_slice_leaves_no_run(tmp_path):
     def exploding(monthly, annual):
         calls.append(1)
         if len(calls) == 2:
-            raise RuntimeError("falha simulada")
+            raise RuntimeError("simulated failure")
         return original_compute(monthly, annual)
 
     namespace["compute"] = exploding
-    with pytest.raises(RuntimeError, match="falha simulada"):
+    with pytest.raises(RuntimeError, match="simulated failure"):
         run_all(namespace, source, ("run", "publish", "verify"))
     assert ParquetSink(metrics).read("_runs").lote.tolist() == ["lote1"]
     assert not any(n.startswith("l3_") for n in ParquetSink(metrics).names())
-    namespace["compute"] = original_compute                           # retoma: a 1a fatia ja estava feita
+    namespace["compute"] = original_compute                           # resume: the 1st slice was already done
     done = (metrics / "_partial_lote3" / "b10_c0" / "_done.json").stat().st_mtime_ns
     run_all(namespace, source, ("run", "publish", "verify"))
     assert (metrics / "_partial_lote3" / "b10_c0" / "_done.json").stat().st_mtime_ns == done
@@ -401,7 +401,7 @@ def test_no_active_cells_publishes_empty_tables_with_the_schema(tmp_path):
 
 def test_all_cells_pruned_still_publishes_schema_from_the_partials(tmp_path):
     source, metrics, sink, namespace = prepare(tmp_path)
-    namespace["MIN_ACTIVE_YEARS"] = 7                                 # ninguem tem 7 anos: nenhuma fatia
+    namespace["MIN_ACTIVE_YEARS"] = 7                                 # nobody has 7 years: no slice
     run_all(namespace, source)
     sink = ParquetSink(metrics)
     assert all(len(sink.read(name)) == 0 for name in L3_TABLES)

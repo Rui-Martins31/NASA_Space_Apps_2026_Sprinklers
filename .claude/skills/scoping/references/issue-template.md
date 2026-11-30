@@ -63,7 +63,7 @@ changes.
   - <input with a NON-DEFAULT config value> → <expected shifts accordingly — proves it isn't
     hardcoded>
 - **Coverage** — <each distinct position/shape the change must handle>
-- **Degenerate cases** — <empty, zero, one, missing — and what the expected behaviour IS,
+- **Degenerate cases** — <empty, zero, one, missing — and what the expected behavior IS,
   decided here rather than left to the implementer>
 - **Integration** — <the API/route-level test that proves it end to end>
 - **Consistency regression** — <if this duplicates an existing computation, the test that stops

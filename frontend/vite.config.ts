@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     server: {
-      // the metrics catalogue is read from ../spec/metricas_modis_viirs.csv (outside frontend/)
+      // the metrics catalog is read from ../spec/metricas_modis_viirs.csv (outside frontend/)
       fs: { allow: ['..'] },
       proxy: {
         '/api': {

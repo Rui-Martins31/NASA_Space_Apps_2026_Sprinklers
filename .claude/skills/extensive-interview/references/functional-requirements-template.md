@@ -31,8 +31,8 @@ traceability. Priority: **M** = must-have, **S** = should-have,
 
 | ID | Priority | Requirement |
 |----|----------|-------------|
-| FR-<AREA>-1 | M | The <actor> shall <observable behaviour>. |
-| FR-<AREA>-2 | S | The system shall <observable behaviour>, <qualifying condition>. |
+| FR-<AREA>-1 | M | The <actor> shall <observable behavior>. |
+| FR-<AREA>-2 | S | The system shall <observable behavior>, <qualifying condition>. |
 
 ## 2.2 <Next area> (`FR-<AREA2>`)
 
@@ -66,7 +66,7 @@ is a requirement: you can look at the screen and see whether it's true.
 
 **Priority is a real decision, not decoration.** **M** = the thing is broken/pointless without it.
 **S** = clearly wanted, survives a bad week. **C** = drop first, and expect to.
-If everything is M, you haven't prioritised — you've just written M forty times, and the first
+If everything is M, you haven't prioritized — you've just written M forty times, and the first
 schedule squeeze will make the call for you, badly.
 
 **Record the cut, don't delete it.** When something is dropped, say so in place with one line of

@@ -1,37 +1,37 @@
-# Relatório do Lote 1
+# Batch 1 report
 
-Métricas: **OBS-01, OBS-02, OBS-03, QA-02, QA-03, QA-04, CAL-01, CAL-02, CAL-03, CAL-04**.
-Metodologia: `spec/metodologia_metricas.md`. Estado: implementado e testado localmente; **ainda não executado no Colab com os dados completos**.
+Metrics: **OBS-01, OBS-02, OBS-03, QA-02, QA-03, QA-04, CAL-01, CAL-02, CAL-03, CAL-04**.
+Methodology: `spec/metodologia_metricas.md`. Status: implemented and tested locally; **not yet run on Colab with the full data**.
 
-## Ficheiros
-| Tipo | Ficheiro |
+## Files
+| Type | File |
 |---|---|
-| Código | `data/pipeline/metrics/common.py`, `counts.py`, `calendar_metrics.py` (+ `__init__.py` vazio) |
-| Testes | `data/pipeline/tests/test_common.py` (24), `test_counts.py` (33), `test_calendar_metrics.py` (19), `test_integration_sample_lote1.py` (3), auxiliar `helpers_lote1.py` |
-| Notebook | `data/pipeline/notebooks/02_metrics_lote1.ipynb` (substitui o esqueleto `02_metrics.ipynb`, removido) |
-| Partilhados atualizados | `requirements.txt` (+`pytest`), `data/README.md`, `data/MANIFEST.md`, `spec/metodologia_metricas.md` (estado do L1 e secção 8) |
+| Code | `data/pipeline/metrics/common.py`, `counts.py`, `calendar_metrics.py` (+ empty `__init__.py`) |
+| Tests | `data/pipeline/tests/test_common.py` (24), `test_counts.py` (33), `test_calendar_metrics.py` (19), `test_integration_sample_lote1.py` (3), helper `helpers_lote1.py` |
+| Notebook | `data/pipeline/notebooks/02_metrics_lote1.ipynb` (replaces the `02_metrics.ipynb` skeleton, which was removed) |
+| Shared files updated | `requirements.txt` (+`pytest`), `data/README.md`, `data/MANIFEST.md`, `spec/metodologia_metricas.md` (L1 status and section 8) |
 
-## Como correr
-- Testes: `cd data/pipeline && python -m pytest tests -q` (79 testes; 3 são de integração e só correm com `SPRINKLERS_SAMPLE_PARQUET=<caminho de modis_2000.parquet>`).
-- Notebook: abrir no Colab, correr a célula 1 (monta a Drive e faz `git clone` do repo), e para um teste curto pôr `SENSORS = {'modis'}` e `YEARS = {2000}` na célula 2. Os resultados ficam em `Sprinklers/metrics/l1_*.parquet`.
+## How to run
+- Tests: `cd data/pipeline && python -m pytest tests -q` (79 tests; 3 are integration tests and only run with `SPRINKLERS_SAMPLE_PARQUET=<path to modis_2000.parquet>`).
+- Notebook: open it on Colab, run cell 1 (mounts the Drive and runs `git clone` of the repo), and for a short test set `SENSORS = {'modis'}` and `YEARS = {2000}` in cell 2. The results go to `Sprinklers/metrics/l1_*.parquet`.
 
-## Decisões e desvios em relação ao documento de metodologia
-1. **Cobertura desconhecida:** o documento previa uma coluna `unknown_coverage` em `l1_cal_daily`. Como a tabela diária só tem dias com atividade, um dia sem nenhuma deteção não teria linha. Passou a existir `l1_cal_coverage` (calendário completo de cada sensor, `n_rows_global == 0` ⇒ desconhecido) e `n_unknown_days` em mensal e anual. Secção 8 do documento atualizada.
-2. **Tabelas mensal e anual densas:** meses sem atividade aparecem com `cell_days = 0`, só dentro do intervalo `[primeira, última]` de cada série (o `viirs` não tem linhas antes de 2018).
-3. **`combined`** existe sempre, mesmo quando só há MODIS; nessa altura coincide com `modis`.
-4. **Coordenadas inválidas** (NaN, fora de intervalo): ficam fora das métricas por célula (QA-03/04 e CAL) mas contam em OBS-01/02/03 e QA-02. **Datas inválidas** ficam fora de todas. As duas contagens vão para `_log_lote1.csv`.
-5. **Guardas de consistência:** `cal_monthly` levanta `ValueError` se houver atividade fora do intervalo de cobertura, e o notebook falha se houver chaves repetidas entre ficheiros (indica linhas com data fora do ano do ficheiro).
-6. `QA-02` com `n_raw == 0` não ocorre (os grupos vêm das linhas brutas); a proteção de divisão por zero (`_pct`) está testada à parte.
+## Decisions and deviations from the methodology document
+1. **Unknown coverage:** the document planned an `unknown_coverage` column in `l1_cal_daily`. Since the daily table only has days with activity, a day with no detection at all would have no row. Instead there is now `l1_cal_coverage` (the full calendar of each sensor, `n_rows_global == 0` ⇒ unknown) and `n_unknown_days` in the monthly and annual tables. Section 8 of the document was updated.
+2. **Dense monthly and annual tables:** months with no activity appear with `cell_days = 0`, only within the `[first, last]` range of each series (`viirs` has no rows before 2018).
+3. **`combined`** always exists, even when there is only MODIS; at that point it equals `modis`.
+4. **Invalid coordinates** (NaN, out of range): left out of the per-cell metrics (QA-03/04 and CAL) but counted in OBS-01/02/03 and QA-02. **Invalid dates** are left out of all of them. Both counts go to `_log_lote1.csv`.
+5. **Consistency guards:** `cal_monthly` raises `ValueError` if there is activity outside the coverage range, and the notebook fails if there are repeated keys across files (it indicates rows with a date outside the file's year).
+6. `QA-02` with `n_raw == 0` does not occur (the groups come from the raw rows); the division-by-zero guard (`_pct`) is tested separately.
 
-## Verificação feita
-- **79 testes verdes** em pandas 3.1 e em pandas 2.2.3 (o Colab costuma ter 2.x).
-- **27 mutações deliberadas** do código (grelha ingénua, remover o filtro elegível, contar linhas em vez de células-dia, `combined` sem união, `<=`→`<` no limite do mês, divisão por zero, datas inválidas, etc.): **todas detetadas**, nas duas versões do pandas. Uma primeira ronda deixou sobreviver 3 (divisão `1/0`, datas inválidas e maiúsculas/minúsculas em `global_day_counts`); foram acrescentados testes e passaram a morrer.
-- **Notebook executado localmente** numa "Drive" simulada com a amostra real `modis_2000` e dois ficheiros derivados (`modis_2018`, `viirs-jpss1_2018`, sobrepostos de propósito): as tabelas consolidadas são **iguais** às calculadas diretamente sobre todos os dados; `l1_cal_daily` coincide com um oráculo em Python puro (14 071 chaves); a série `combined` de 2018 (25 170) fica entre o maior sensor e a soma (16 994 + 17 665); a segunda execução salta o que já estava feito.
-- **Amostra real `modis_2000`:** retenção do filtro 93,1 % (243 432 de 261 363); confiança h 78 044, n 172 450, l 10 869; 126 649 células-dia para 243 432 deteções; cobertura 2000-11-01 a 2000-12-31 sem dias em falta; QA-04 = 0 (só Terra).
+## Verification done
+- **79 green tests** on pandas 3.1 and on pandas 2.2.3 (Colab usually has 2.x).
+- **27 deliberate mutations** of the code (naive grid, removing the eligibility filter, counting rows instead of cell-days, `combined` without the union, `<=`→`<` at the month boundary, division by zero, invalid dates, etc.): **all detected**, on both pandas versions. A first round let 3 survive (`1/0` division, invalid dates and upper/lower case in `global_day_counts`); tests were added and they now die.
+- **Notebook run locally** on a simulated "Drive" with the real `modis_2000` sample and two derived files (`modis_2018`, `viirs-jpss1_2018`, deliberately overlapping): the consolidated tables are **identical** to the ones computed directly on all the data; `l1_cal_daily` matches a pure-Python oracle (14,071 keys); the 2018 `combined` series (25,170) falls between the larger sensor and the sum (16,994 + 17,665); the second run skips what was already done.
+- **Real `modis_2000` sample:** filter retention 93.1% (243,432 of 261,363); confidence h 78,044, n 172,450, l 10,869; 126,649 cell-days for 243,432 detections; coverage 2000-11-01 to 2000-12-31 with no missing days; QA-04 = 0 (Terra only).
 
-## Limitações e riscos
-- **Não corrido no Colab com VIIRS real.** O VIIRS tem cerca de 3 GB comprimidos; cada ficheiro é lido com 8 colunas, mas as funções fazem várias passagens e o `acq_date` em texto é pesado. Se faltar memória: *High-RAM*, ou processar por anos (`YEARS`).
-- A **cobertura** é um proxy: um dia sem qualquer deteção global num sensor é tratado como desconhecido, mas não distingue falha de dados de ausência real de fogo.
-- A série **`combined`** mistura sensores e tem um degrau artificial em 2018; para o histórico completo, usar `modis`.
-- `QA-04` para VIIRS vale sempre 0 (só há NOAA-20).
-- SHA-256 dos ficheiros de `metrics/` a registar no `MANIFEST.md` após a execução no Colab.
+## Limitations and risks
+- **Not run on Colab with real VIIRS.** VIIRS is about 3 GB compressed; each file is read with 8 columns, but the functions make several passes and the text `acq_date` is heavy. If memory runs out: *High-RAM*, or process by year (`YEARS`).
+- **Coverage** is a proxy: a day with no global detection at all for a sensor is treated as unknown, but it does not distinguish a data gap from a real absence of fire.
+- The **`combined`** series mixes sensors and has an artificial step in 2018; for the full history, use `modis`.
+- `QA-04` for VIIRS is always 0 (there is only NOAA-20).
+- SHA-256 of the `metrics/` files to be recorded in `MANIFEST.md` after the Colab run.

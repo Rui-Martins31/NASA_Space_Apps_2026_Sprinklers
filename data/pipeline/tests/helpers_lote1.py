@@ -1,4 +1,4 @@
-"""Auxiliares de teste do Lote 1 (sem conftest.py, para nao colidir com o Lote 2)."""
+"""Batch 1 test helpers (no conftest.py, so as not to clash with Batch 2)."""
 import pandas as pd
 
 DEFAULTS = {
@@ -34,10 +34,10 @@ ORDERED = ["country", "source_file", "instrument", "satellite", "version",
 
 
 def build_processed(rows):
-    """DataFrame com o esquema de processed/ a partir de uma lista de dicts
-    (so e preciso indicar o que difere de DEFAULTS). Dtypes como no notebook 01:
-    type=Int8; version/acq_time/confidence_* = string; acq_datetime_utc derivado
-    de acq_date + acq_time (hora invalida => NaT)."""
+    """DataFrame with the processed/ schema from a list of dicts
+    (you only need to give what differs from DEFAULTS). Dtypes as in notebook 01:
+    type=Int8; version/acq_time/confidence_* = string; acq_datetime_utc derived
+    from acq_date + acq_time (invalid time => NaT)."""
     recs = [{**DEFAULTS, **r} for r in rows]
     df = pd.DataFrame.from_records(recs, columns=list(DEFAULTS))
     t = df["acq_time"].astype("string")

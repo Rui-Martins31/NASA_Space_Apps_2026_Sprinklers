@@ -162,7 +162,7 @@ button.copy.ok{background:var(--green-tint);border-color:var(--green);color:var(
 <p class="lede">Nine skills for shipping real work with AI agents: how to scope it, build it, test it, review it, and know when it&rsquo;s actually done.</p>
 <p>Hand the agent a lot of rope &mdash; a terse instruction and an issue number is often the whole spec &mdash; and hold a small number of gates that never move.</p>
 <ul class="gates"><li><a href="#test-design">A regression test is <strong>provably red before the fix and green after</strong>.</a></li><li><a href="#review-gate">A claim of &ldquo;it works&rdquo; needs <strong>real output behind it</strong>. &ldquo;Did you run it?&rdquo;</a></li><li><a href="#scoping"><strong>Docs are the source of truth</strong>, not paperwork written afterward.</a></li><li><a href="#review-gate">Every unit of work gets an <strong>independent review</strong> before it&rsquo;s called done.</a></li><li><a href="#extensive-interview"><strong>Ask before guessing</strong> on anything genuinely open.</a></li></ul>
-<p>Almost everything else &mdash; how the work organises itself internally, which agent does what, which recommended option wins &mdash; matters much less than people think.</p>
+<p>Almost everything else &mdash; how the work organizes itself internally, which agent does what, which recommended option wins &mdash; matters much less than people think.</p>
 <p class="meta"><span>Project-agnostic</span><span>No repo paths</span><span>Copy any skill straight into your setup</span></p>
 </header></div>
 <div class="wrap"><div class="grid">
@@ -391,10 +391,10 @@ git branch -d fix/&lt;n&gt;-&lt;short-slug&gt;      # -d, not -D: it refuses if 
 <li><a class="xref" href="#review-gate"><code>/review-gate</code></a> — the YAGNI ladder the cut table is built against</li>
 <li><a class="xref" href="#delivery-loop"><code>/delivery-loop</code></a> — where the interview sits before any code gets written</li>
 </ul><div class="refs"><p class="eyebrow refs-h">Files in this skill's references/ folder</p><details class="ref"><summary><span class="ref-t">Requirements: functional vs non-functional</span><span class="ref-p">extensive-interview/references/README.md</span></summary><div class="ref-body"><p class="ref-d">Start here — the distinction, the test, and the fuzzy edge.</p><button class="copy" type="button" data-src="raw--extensive-interview--references-README-md">Copy README.md</button><div class="ref-render"><p>Templates for turning interview answers into documentation someone else can build from.</p>
-<div class="callout"><p><strong>Functional requirements</strong> are what the system <strong>does</strong> — behaviours a user could watch happen. <em>"The planner shall filter the schedule by date."</em></p>
+<div class="callout"><p><strong>Functional requirements</strong> are what the system <strong>does</strong> — behaviors a user could watch happen. <em>"The planner shall filter the schedule by date."</em></p>
 <p><strong>Non-functional requirements</strong> are how well it does it, and what it's made of — qualities and constraints. <em>"Filtering shall feel instant."</em> <em>"Secrets come from environment, not source."</em></p>
 <p>Same feature usually produces one of each. They live in <strong>separate files</strong>, on purpose — see "Why split them" below.</p></div>
-<h3>The templates</h3><div class='codewrap'><table><thead><tr><th>#</th><th>File</th><th>Purpose</th></tr></thead><tbody><tr><td>1</td><td><a href="./functional-requirements-template.md">functional-requirements-template.md</a></td><td>What the system does. <code>FR-&lt;AREA&gt;-&lt;n&gt;</code>, MoSCoW priority, one behaviour per row.</td></tr><tr><td>2</td><td><a href="./non-functional-requirements-template.md">non-functional-requirements-template.md</a></td><td>How well/fast/safely, and built with what. <code>NFR-&lt;AREA&gt;-&lt;n&gt;</code>, with a Note column recording what's deliberately relaxed.</td></tr><tr><td>3</td><td><a href="./docs-bootstrap.md">docs-bootstrap.md</a></td><td>The doc set to start from when the project has <strong>no docs at all</strong>. Four files earn day one; the rest wait.</td></tr></tbody></table></div>
+<h3>The templates</h3><div class='codewrap'><table><thead><tr><th>#</th><th>File</th><th>Purpose</th></tr></thead><tbody><tr><td>1</td><td><a href="./functional-requirements-template.md">functional-requirements-template.md</a></td><td>What the system does. <code>FR-&lt;AREA&gt;-&lt;n&gt;</code>, MoSCoW priority, one behavior per row.</td></tr><tr><td>2</td><td><a href="./non-functional-requirements-template.md">non-functional-requirements-template.md</a></td><td>How well/fast/safely, and built with what. <code>NFR-&lt;AREA&gt;-&lt;n&gt;</code>, with a Note column recording what's deliberately relaxed.</td></tr><tr><td>3</td><td><a href="./docs-bootstrap.md">docs-bootstrap.md</a></td><td>The doc set to start from when the project has <strong>no docs at all</strong>. Four files earn day one; the rest wait.</td></tr></tbody></table></div>
 <p>Start at 3 if there's nothing. Start at 1 and 2 if there's somewhere to fold answers into.</p>
 <hr />
 <h3>Telling them apart</h3><p><strong>The test that works in the moment:</strong> <em>could a user watch it happen?</em></p>
@@ -436,7 +436,7 @@ traceability. Priority: **M** = must-have, **S** = should-have,
 ---
 
 </code></pre></div>
-<h3>2.1 &lt;Area name&gt; (<code>FR-&lt;AREA&gt;</code>)</h3><div class='codewrap'><table><thead><tr><th>ID</th><th>Priority</th><th>Requirement</th></tr></thead><tbody><tr><td>FR-&lt;AREA&gt;-1</td><td>M</td><td>The &lt;actor&gt; shall &lt;observable behaviour&gt;.</td></tr><tr><td>FR-&lt;AREA&gt;-2</td><td>S</td><td>The system shall &lt;observable behaviour&gt;, &lt;qualifying condition&gt;.</td></tr></tbody></table></div>
+<h3>2.1 &lt;Area name&gt; (<code>FR-&lt;AREA&gt;</code>)</h3><div class='codewrap'><table><thead><tr><th>ID</th><th>Priority</th><th>Requirement</th></tr></thead><tbody><tr><td>FR-&lt;AREA&gt;-1</td><td>M</td><td>The &lt;actor&gt; shall &lt;observable behavior&gt;.</td></tr><tr><td>FR-&lt;AREA&gt;-2</td><td>S</td><td>The system shall &lt;observable behavior&gt;, &lt;qualifying condition&gt;.</td></tr></tbody></table></div>
 <h3>2.2 &lt;Next area&gt; (<code>FR-&lt;AREA2&gt;</code>)</h3><div class='codewrap'><table><thead><tr><th>ID</th><th>Priority</th><th>Requirement</th></tr></thead><tbody><tr><td>FR-&lt;AREA2&gt;-1</td><td>M</td><td>...</td></tr></tbody></table></div>
 <div class="codewrap"><pre class="code"><code>
 Common areas to consider — take what applies, don't force the rest:
@@ -450,7 +450,7 @@ detail drill-downs · the end-user (non-admin) surface · auth &amp; roles · re
 <p><strong>One requirement per row.</strong> If it has an "and" joining two testable things, it's two rows. The tell: you can't tick it off without saying "well, half of it."</p>
 <p><strong>Use "shall", and name the actor.</strong> "The planner shall…", "The system shall…". Not "should", not "we want to". <code>shall</code> is a commitment; <code>should</code> is a hope, and hopes don't get tested.</p>
 <p><strong>Write it observable.</strong> Someone must be able to sit down and check it without asking you what you meant. "The system shall handle errors gracefully" is not a requirement — it's a feeling. "A failed run shall surface an error reason to the planner (verbatim string; no error taxonomy)" is a requirement: you can look at the screen and see whether it's true.</p>
-<p><strong>Priority is a real decision, not decoration.</strong> <strong>M</strong> = the thing is broken/pointless without it. <strong>S</strong> = clearly wanted, survives a bad week. <strong>C</strong> = drop first, and expect to. If everything is M, you haven't prioritised — you've just written M forty times, and the first schedule squeeze will make the call for you, badly.</p>
+<p><strong>Priority is a real decision, not decoration.</strong> <strong>M</strong> = the thing is broken/pointless without it. <strong>S</strong> = clearly wanted, survives a bad week. <strong>C</strong> = drop first, and expect to. If everything is M, you haven't prioritized — you've just written M forty times, and the first schedule squeeze will make the call for you, badly.</p>
 <p><strong>Record the cut, don't delete it.</strong> When something is dropped, say so in place with one line of why. A requirement that vanishes silently gets re-proposed in six weeks by someone who wasn't in the room.</p>
 <p><strong>Cite what governs it.</strong> Link the rules doc, the data model, the client source, the issue. A requirement that cites nothing is a claim.</p>
 <p><strong>Bold the load-bearing words.</strong> These get skimmed. <code>**28-day window**</code>, <code>**idempotent**</code>, <code>**never exposed to the browser**</code> — the bold is what survives the skim.</p>
@@ -518,7 +518,7 @@ relaxed and recorded as *future* — see the right-hand notes.
 <h3>Refining an existing set</h3><ul>
 <li><strong>New constraint from an interview → a new numbered row</strong>, in the area it belongs to. Not a new document.</li>
 <li><strong>A contradiction is a bug in this file</strong> — flag it, get a ruling, fix the row. See <a class="xref" href="#extensive-interview"><code>/extensive-interview</code></a>.</li>
-<li><strong>Watch for functional requirements drifting in here</strong> ("the planner shall see a chart") and send them to the FR file. The drift usually goes one way: someone writes a UX requirement, then hangs behaviour off it.</li>
+<li><strong>Watch for functional requirements drifting in here</strong> ("the planner shall see a chart") and send them to the FR file. The drift usually goes one way: someone writes a UX requirement, then hangs behavior off it.</li>
 </ul>
 <hr />
 <h3>Anti-patterns</h3><ul class="anti">
@@ -527,7 +527,7 @@ relaxed and recorded as *future* — see the right-hand notes.
 <li>"The system shall be secure / fast / scalable." Not requirements. Feelings.</li>
 <li>Out-of-scope decisions living only in someone's memory.</li>
 <li>Letting a code review override a stack choice this file already settled, instead of changing this file.</li>
-<li>Functional behaviour smuggled in under UX.</li>
+<li>Functional behavior smuggled in under UX.</li>
 <li>Skipping this file because the project is "just a demo" — the demo is exactly where the relaxations need writing down, because that's where you're making them.</li>
 </ul></div></div></details><details class="ref"><summary><span class="ref-t">Docs bootstrap</span><span class="ref-p">extensive-interview/references/docs-bootstrap.md</span></summary><div class="ref-body"><p class="ref-d">The doc set to start from when the project has none.</p><button class="copy" type="button" data-src="raw--extensive-interview--references-docs-bootstrap-md">Copy docs-bootstrap.md</button><div class="ref-render"><p>Use this when you've run an interview and there's nowhere to put the answers, or when you inherit a repo whose docs are a README and a prayer.</p>
 <p><strong>Don't create all of this on day one.</strong> That's rung 1 of the simplicity ladder (<a class="xref" href="#review-gate"><code>/review-gate</code></a>): does this need to exist at all? An empty doc is worse than a missing one — it looks like an answer. Create a file when you have something true to put in it.</p>
@@ -594,7 +594,7 @@ the hardest class of bug to trace, because nothing in the code moved.
 </code></pre></div>
 <h3>The rules that make docs worth having</h3><p><strong>Docs are the source of truth, not a description written afterward.</strong> The order is: settle it in the doc → build to it. Not: build it → describe it. A divergence is a bug to reconcile, not a judgment call the implementer makes alone.</p>
 <p><strong>Number the docs and the requirements.</strong> <code># 2. Functional Requirements</code>, <code>FR-DATA-6</code>. Numbers are what issues, change requests, tests, and questions point at. Prose has nothing to point at, so people paraphrase it, and paraphrases drift.</p>
-<p><strong>Update them in the same change as the code.</strong> Not a follow-up issue. A doc describing last week's behaviour is worse than no doc: it's a confident lie, and it gets believed.</p>
+<p><strong>Update them in the same change as the code.</strong> Not a follow-up issue. A doc describing last week's behavior is worse than no doc: it's a confident lie, and it gets believed.</p>
 <p><strong>Overclaims are more dangerous than omissions.</strong> A doc saying "this is index-backed" when it isn't will send someone down a day-long dead end. A doc that's silent just sends them to the code. Check both directions when you review (<a class="xref" href="#review-gate"><code>/review-gate</code></a> lens 2).</p>
 <p><strong>Record decisions where the decision lives</strong> — next to the thing it governs, not in a parallel ADR tree (<a class="xref" href="#teach-me"><code>/teach-me</code></a>, mode 3).</p>
 <p><strong>Never leave a known inconsistency.</strong> If two docs disagree, that's a bug — flag it, get a ruling, fix it. If it's genuinely unresolved, write both readings into "Open items", never one presented as settled.</p>
@@ -738,7 +738,7 @@ the hardest class of bug to trace, because nothing in the code moved.
 <ul>
 <li><strong>Boundary cases</strong> — state the exact values and the expected classification:<ul><li>&lt;input at the boundary&gt; → <code>&lt;expected&gt;</code></li><li>&lt;input one step past it&gt; → <code>&lt;expected&gt;</code></li><li>&lt;input with a NON-DEFAULT config value&gt; → &lt;expected shifts accordingly — proves it isn't</li></ul> hardcoded&gt;</li>
 <li><strong>Coverage</strong> — &lt;each distinct position/shape the change must handle&gt;</li>
-<li><strong>Degenerate cases</strong> — &lt;empty, zero, one, missing — and what the expected behaviour IS, decided here rather than left to the implementer&gt;</li>
+<li><strong>Degenerate cases</strong> — &lt;empty, zero, one, missing — and what the expected behavior IS, decided here rather than left to the implementer&gt;</li>
 <li><strong>Integration</strong> — &lt;the API/route-level test that proves it end to end&gt;</li>
 <li><strong>Consistency regression</strong> — &lt;if this duplicates an existing computation, the test that stops the two drifting apart&gt;</li>
 </ul>
@@ -818,7 +818,7 @@ the hardest class of bug to trace, because nothing in the code moved.
 </ul>
 <p><strong>It scopes itself and names its sibling.</strong> <em>"Frontend rendering — tracked separately (#43)."</em> The reviewer knows the boundary is deliberate, and where the other half went.</p>
 <p><strong>What happened next:</strong> the implementing MR's test plan reported back against exactly these cases — <em>"classify correctly against both the default and a non-default (200min) hard cap"</em>. The issue and the MR agree because the issue said what agreement would look like.</p></div></div></details></div></section>
-<section class="skill" id="test-design"><div class="skull"><p class="eyebrow">While you build</p><div class="skull-row"><h2>/test-design</h2><button class="copy" type="button" data-src="raw--test-design--SKILL-md">Copy SKILL.md</button></div><p class="purpose">Tests that tell you something you don&#x27;t already know.</p></div><p>This is the part of the process that bends least. Everything else — architecture, naming, how a fan-out organises itself — is negotiable. Test discipline is not.</p>
+<section class="skill" id="test-design"><div class="skull"><p class="eyebrow">While you build</p><div class="skull-row"><h2>/test-design</h2><button class="copy" type="button" data-src="raw--test-design--SKILL-md">Copy SKILL.md</button></div><p class="purpose">Tests that tell you something you don&#x27;t already know.</p></div><p>This is the part of the process that bends least. Everything else — architecture, naming, how a fan-out organizes itself — is negotiable. Test discipline is not.</p>
 <p>A test suite exists to tell you something you don't already know. Most of the ways tests fail are ways of quietly telling you nothing.</p>
 <h3>The one gate that never bends</h3><p><strong>A regression test is provably red before the fix and green after. Checked, not assumed.</strong></p>
 <p>No exceptions for "obviously correct" fixes. If you did not watch it fail, you do not know it tests the bug.</p>
@@ -919,7 +919,7 @@ Verified: how you know it works.
 
 Closes #N</code></pre></div>
 <h3>Subject line</h3><p><strong>Type.</strong> Pick from what your history actually uses. A working set:</p>
-<div class='codewrap'><table><thead><tr><th>type</th><th>use</th></tr></thead><tbody><tr><td><code>fix</code></td><td>a bug — the most common type by a wide margin</td></tr><tr><td><code>feat</code></td><td>new capability</td></tr><tr><td><code>docs</code></td><td>documentation only</td></tr><tr><td><code>test</code></td><td>tests only</td></tr><tr><td><code>chore</code></td><td>housekeeping with no runtime effect</td></tr><tr><td><code>ci</code></td><td>pipeline config</td></tr><tr><td><code>perf</code></td><td>performance work</td></tr><tr><td><code>refactor</code></td><td>behaviour-preserving restructure</td></tr><tr><td><code>ops</code></td><td>deployment/infra</td></tr><tr><td><code>data</code></td><td>seed files, fixtures, data assets — a real and useful type</td></tr></tbody></table></div>
+<div class='codewrap'><table><thead><tr><th>type</th><th>use</th></tr></thead><tbody><tr><td><code>fix</code></td><td>a bug — the most common type by a wide margin</td></tr><tr><td><code>feat</code></td><td>new capability</td></tr><tr><td><code>docs</code></td><td>documentation only</td></tr><tr><td><code>test</code></td><td>tests only</td></tr><tr><td><code>chore</code></td><td>housekeeping with no runtime effect</td></tr><tr><td><code>ci</code></td><td>pipeline config</td></tr><tr><td><code>perf</code></td><td>performance work</td></tr><tr><td><code>refactor</code></td><td>behavior-preserving restructure</td></tr><tr><td><code>ops</code></td><td>deployment/infra</td></tr><tr><td><code>data</code></td><td>seed files, fixtures, data assets — a real and useful type</td></tr></tbody></table></div>
 <p>Compound types are legitimate when a change genuinely is both: <code>test+docs:</code>.</p>
 <p><strong>Scope.</strong> Name the target, and hold one spelling for it:</p>
 <ul>
@@ -1017,7 +1017,7 @@ Verified: &lt;what you ran and what it showed&gt;
 Closes #&lt;N&gt;</code></pre></div>
 <h3>Minimal form (trivial change only)</h3><div class="codewrap"><pre class="code"><code>&lt;type&gt;(&lt;scope&gt;): &lt;imperative summary&gt;</code></pre></div>
 <p>Use this only when the change genuinely explains itself. If you're unsure, it doesn't.</p>
-<h3>Types</h3><div class='codewrap'><table><thead><tr><th>type</th><th>use</th></tr></thead><tbody><tr><td><code>fix</code></td><td>a bug</td></tr><tr><td><code>feat</code></td><td>new capability</td></tr><tr><td><code>docs</code></td><td>documentation only</td></tr><tr><td><code>test</code></td><td>tests only</td></tr><tr><td><code>chore</code></td><td>housekeeping, no runtime effect</td></tr><tr><td><code>ci</code></td><td>pipeline config</td></tr><tr><td><code>perf</code></td><td>performance work</td></tr><tr><td><code>refactor</code></td><td>behaviour-preserving restructure</td></tr><tr><td><code>ops</code></td><td>deployment / infra</td></tr><tr><td><code>data</code></td><td>seed files, fixtures, data assets</td></tr><tr><td><code>test+docs</code></td><td>compound — legitimate when it genuinely is both</td></tr></tbody></table></div>
+<h3>Types</h3><div class='codewrap'><table><thead><tr><th>type</th><th>use</th></tr></thead><tbody><tr><td><code>fix</code></td><td>a bug</td></tr><tr><td><code>feat</code></td><td>new capability</td></tr><tr><td><code>docs</code></td><td>documentation only</td></tr><tr><td><code>test</code></td><td>tests only</td></tr><tr><td><code>chore</code></td><td>housekeeping, no runtime effect</td></tr><tr><td><code>ci</code></td><td>pipeline config</td></tr><tr><td><code>perf</code></td><td>performance work</td></tr><tr><td><code>refactor</code></td><td>behavior-preserving restructure</td></tr><tr><td><code>ops</code></td><td>deployment / infra</td></tr><tr><td><code>data</code></td><td>seed files, fixtures, data assets</td></tr><tr><td><code>test+docs</code></td><td>compound — legitimate when it genuinely is both</td></tr></tbody></table></div>
 <h3>Scopes</h3><ul>
 <li><strong>underscore</strong> for code packages — <code>backend</code>, <code>webapp</code>, <code>data_pipeline</code>, <code>solver_engine</code></li>
 <li><strong>hyphen</strong> for UI feature areas — <code>search-panel</code>, <code>user-settings</code></li>
@@ -1342,7 +1342,7 @@ example.
 <li>Bullets that say "the service layer" when they could say <code>RunService.list()</code>.</li>
 <li>Quietly omitting the thing you couldn't verify, so the change request looks complete.</li>
 <li>Relaying a claim from the issue as established fact without checking it.</li>
-<li>Docs left describing the old behaviour while the change request describes the new one.</li>
+<li>Docs left describing the old behavior while the change request describes the new one.</li>
 <li>Padding a trivial change with ceremony — or shipping a substantial one bare.</li>
 </ul>
 <h3>Related</h3><ul>
@@ -1469,10 +1469,10 @@ example.
 <p><strong>It explains why the bug was invisible.</strong> *"The list's <code>RunStatusChip</code> <em>looks</em> like it's live-polling... but that just re-runs the list loader."* That sentence is why the bug survived — and it's exactly the thing a reviewer would otherwise ask about. Answering the unasked question is what makes a description feel trustworthy.</p>
 <p><strong>Rationale sits inline, next to the change.</strong> The <code>asyncio.gather</code> bullet explains <em>in the bullet</em> why one failing run can't block the rest. The filter-ordering bullet explains <em>in the bullet</em> why order matters (<code>queued</code> → <code>done</code> mid-call). No separate design essay at the bottom that nobody reads.</p>
 <p><strong>Docs updated in the same MR, and named.</strong> <code>docs/backend/{routes,services-and-air}.md</code>. Not "updated the docs" — which two files, and what they now say.</p>
-<p><strong>It volunteers a blast radius nobody asked about.</strong> The <code>## Notable side effect</code> section flags that a <em>different</em> endpoint's behaviour moved as a consequence. The author found it, it wasn't strictly a bug, and they surfaced it anyway. This is the single strongest trust signal in the whole MR: it's evidence the author went looking for what else they'd touched.</p>
+<p><strong>It volunteers a blast radius nobody asked about.</strong> The <code>## Notable side effect</code> section flags that a <em>different</em> endpoint's behavior moved as a consequence. The author found it, it wasn't strictly a bug, and they surfaced it anyway. This is the single strongest trust signal in the whole MR: it's evidence the author went looking for what else they'd touched.</p>
 <p><strong>It self-flags a residual risk — with the reading behind it.</strong> The <code>## Verify-before-merge item</code> doesn't just say "concurrency might be risky." It says: <em>I read airpy's source. Each call opens its own session. The only shared mutable state is the token cache. Worst case is a duplicate login, not corruption. Here's why the event loop makes that safe. But my tests can't exercise the real client path, so I'm flagging it.</em></p>
 <p>That paragraph is what "not blocking, but flagging" should mean: <strong>investigated, bounded, and honestly bounded</strong> — not hand-waved. And it ends by naming the limit of its own evidence.</p>
-<p><strong>The test plan names what each test proves.</strong> Not "5 new tests added" — five <em>behaviours</em>, each stated. A reviewer can compare that list against the risk and see the coverage matches.</p>
+<p><strong>The test plan names what each test proves.</strong> Not "5 new tests added" — five <em>behaviors</em>, each stated. A reviewer can compare that list against the risk and see the coverage matches.</p>
 <p><strong>It discloses a test whose premise it invalidated.</strong> <em>"<code>test_list_runs_status_filter_excludes_other_statuses</code>, whose premise ('<code>GET /runs</code> never polls AIR') is now false by design — rewritten to..."</em> Changing an existing test is exactly where reviewers get suspicious. Explaining <em>why the old test was now wrong</em> turns a red flag into a demonstration of care.</p>
 <p><strong>Real command, real count.</strong> <code>498/498 pass</code>. Not "tests pass".</p></div></div></details></div></section>
 <section class="skill" id="teach-me"><div class="skull"><p class="eyebrow">Throughout</p><div class="skull-row"><h2>/teach-me</h2><button class="copy" type="button" data-src="raw--teach-me--SKILL-md">Copy SKILL.md</button></div><p class="purpose">Explain how and why, so people understand a little more each day.</p></div><p>The goal is not to answer the question. The goal is that the person asking needs to ask it less often next time.</p>
@@ -2002,7 +2002,7 @@ ambiguous), then points at the three templates:
 
 Templates for turning interview answers into documentation someone else can build from.
 
-> **Functional requirements** are what the system **does** — behaviours a user could watch happen.
+> **Functional requirements** are what the system **does** — behaviors a user could watch happen.
 > *"The planner shall filter the schedule by date."*
 >
 > **Non-functional requirements** are how well it does it, and what it's made of — qualities and
@@ -2015,7 +2015,7 @@ Templates for turning interview answers into documentation someone else can buil
 
 | # | File | Purpose |
 |---|------|---------|
-| 1 | [functional-requirements-template.md](./functional-requirements-template.md) | What the system does. `FR-<AREA>-<n>`, MoSCoW priority, one behaviour per row. |
+| 1 | [functional-requirements-template.md](./functional-requirements-template.md) | What the system does. `FR-<AREA>-<n>`, MoSCoW priority, one behavior per row. |
 | 2 | [non-functional-requirements-template.md](./non-functional-requirements-template.md) | How well/fast/safely, and built with what. `NFR-<AREA>-<n>`, with a Note column recording what's deliberately relaxed. |
 | 3 | [docs-bootstrap.md](./docs-bootstrap.md) | The doc set to start from when the project has **no docs at all**. Four files earn day one; the rest wait. |
 
@@ -2133,8 +2133,8 @@ traceability. Priority: **M** = must-have, **S** = should-have,
 
 | ID | Priority | Requirement |
 |----|----------|-------------|
-| FR-<AREA>-1 | M | The <actor> shall <observable behaviour>. |
-| FR-<AREA>-2 | S | The system shall <observable behaviour>, <qualifying condition>. |
+| FR-<AREA>-1 | M | The <actor> shall <observable behavior>. |
+| FR-<AREA>-2 | S | The system shall <observable behavior>, <qualifying condition>. |
 
 ## 2.2 <Next area> (`FR-<AREA2>`)
 
@@ -2168,7 +2168,7 @@ is a requirement: you can look at the screen and see whether it's true.
 
 **Priority is a real decision, not decoration.** **M** = the thing is broken/pointless without it.
 **S** = clearly wanted, survives a bad week. **C** = drop first, and expect to.
-If everything is M, you haven't prioritised — you've just written M forty times, and the first
+If everything is M, you haven't prioritized — you've just written M forty times, and the first
 schedule squeeze will make the call for you, badly.
 
 **Record the cut, don't delete it.** When something is dropped, say so in place with one line of
@@ -2362,7 +2362,7 @@ Note. It stops the next person re-finding it the expensive way.
   `/extensive-interview`.
 - **Watch for functional requirements drifting in here** ("the planner shall see a chart") and
   send them to the FR file. The drift usually goes one way: someone writes a UX requirement,
-  then hangs behaviour off it.
+  then hangs behavior off it.
 
 ---
 
@@ -2374,7 +2374,7 @@ Note. It stops the next person re-finding it the expensive way.
 - Out-of-scope decisions living only in someone's memory.
 - Letting a code review override a stack choice this file already settled, instead of changing
   this file.
-- Functional behaviour smuggled in under UX.
+- Functional behavior smuggled in under UX.
 - Skipping this file because the project is "just a demo" — the demo is exactly where the
   relaxations need writing down, because that's where you're making them.
 </script><script type="text/plain" id="raw--extensive-interview--references-docs-bootstrap-md"># Docs bootstrap — when the project has no docs
@@ -2535,7 +2535,7 @@ are what issues, change requests, tests, and questions point at. Prose has nothi
 paraphrase it, and paraphrases drift.
 
 **Update them in the same change as the code.** Not a follow-up issue. A doc describing last
-week's behaviour is worse than no doc: it's a confident lie, and it gets believed.
+week's behavior is worse than no doc: it's a confident lie, and it gets believed.
 
 **Overclaims are more dangerous than omissions.** A doc saying "this is index-backed" when it
 isn't will send someone down a day-long dead end. A doc that's silent just sends them to the
@@ -2853,7 +2853,7 @@ changes.
   - <input with a NON-DEFAULT config value> → <expected shifts accordingly — proves it isn't
     hardcoded>
 - **Coverage** — <each distinct position/shape the change must handle>
-- **Degenerate cases** — <empty, zero, one, missing — and what the expected behaviour IS,
+- **Degenerate cases** — <empty, zero, one, missing — and what the expected behavior IS,
   decided here rather than left to the implementer>
 - **Integration** — <the API/route-level test that proves it end to end>
 - **Consistency regression** — <if this duplicates an existing computation, the test that stops
@@ -3034,7 +3034,7 @@ trigger: /test-design
 # /test-design
 
 This is the part of the process that bends least. Everything else — architecture, naming, how a
-fan-out organises itself — is negotiable. Test discipline is not.
+fan-out organizes itself — is negotiable. Test discipline is not.
 
 A test suite exists to tell you something you don't already know. Most of the ways tests fail are
 ways of quietly telling you nothing.
@@ -3274,7 +3274,7 @@ Closes #N
 | `chore` | housekeeping with no runtime effect |
 | `ci` | pipeline config |
 | `perf` | performance work |
-| `refactor` | behaviour-preserving restructure |
+| `refactor` | behavior-preserving restructure |
 | `ops` | deployment/infra |
 | `data` | seed files, fixtures, data assets — a real and useful type |
 
@@ -3474,7 +3474,7 @@ Use this only when the change genuinely explains itself. If you're unsure, it do
 | `chore` | housekeeping, no runtime effect |
 | `ci` | pipeline config |
 | `perf` | performance work |
-| `refactor` | behaviour-preserving restructure |
+| `refactor` | behavior-preserving restructure |
 | `ops` | deployment / infra |
 | `data` | seed files, fixtures, data assets |
 | `test+docs` | compound — legitimate when it genuinely is both |
@@ -4154,7 +4154,7 @@ length**.
 - Bullets that say "the service layer" when they could say `RunService.list()`.
 - Quietly omitting the thing you couldn't verify, so the change request looks complete.
 - Relaying a claim from the issue as established fact without checking it.
-- Docs left describing the old behaviour while the change request describes the new one.
+- Docs left describing the old behavior while the change request describes the new one.
 - Padding a trivial change with ceremony — or shipping a substantial one bare.
 
 ## Related
@@ -4417,7 +4417,7 @@ that nobody reads.
 "updated the docs" — which two files, and what they now say.
 
 **It volunteers a blast radius nobody asked about.** The `## Notable side effect` section flags
-that a *different* endpoint's behaviour moved as a consequence. The author found it, it wasn't
+that a *different* endpoint's behavior moved as a consequence. The author found it, it wasn't
 strictly a bug, and they surfaced it anyway. This is the single strongest trust signal in the
 whole MR: it's evidence the author went looking for what else they'd touched.
 
@@ -4430,7 +4430,7 @@ safe. But my tests can't exercise the real client path, so I'm flagging it.*
 That paragraph is what "not blocking, but flagging" should mean: **investigated, bounded, and
 honestly bounded** — not hand-waved. And it ends by naming the limit of its own evidence.
 
-**The test plan names what each test proves.** Not "5 new tests added" — five *behaviours*,
+**The test plan names what each test proves.** Not "5 new tests added" — five *behaviors*,
 each stated. A reviewer can compare that list against the risk and see the coverage matches.
 
 **It discloses a test whose premise it invalidated.** *"`test_list_runs_status_filter_excludes_other_statuses`,
@@ -5049,7 +5049,7 @@ ambiguous), then points at the three templates:
 
 Templates for turning interview answers into documentation someone else can build from.
 
-> **Functional requirements** are what the system **does** — behaviours a user could watch happen.
+> **Functional requirements** are what the system **does** — behaviors a user could watch happen.
 > *"The planner shall filter the schedule by date."*
 >
 > **Non-functional requirements** are how well it does it, and what it's made of — qualities and
@@ -5062,7 +5062,7 @@ Templates for turning interview answers into documentation someone else can buil
 
 | # | File | Purpose |
 |---|------|---------|
-| 1 | [functional-requirements-template.md](./functional-requirements-template.md) | What the system does. `FR-<AREA>-<n>`, MoSCoW priority, one behaviour per row. |
+| 1 | [functional-requirements-template.md](./functional-requirements-template.md) | What the system does. `FR-<AREA>-<n>`, MoSCoW priority, one behavior per row. |
 | 2 | [non-functional-requirements-template.md](./non-functional-requirements-template.md) | How well/fast/safely, and built with what. `NFR-<AREA>-<n>`, with a Note column recording what's deliberately relaxed. |
 | 3 | [docs-bootstrap.md](./docs-bootstrap.md) | The doc set to start from when the project has **no docs at all**. Four files earn day one; the rest wait. |
 
@@ -5183,8 +5183,8 @@ traceability. Priority: **M** = must-have, **S** = should-have,
 
 | ID | Priority | Requirement |
 |----|----------|-------------|
-| FR-<AREA>-1 | M | The <actor> shall <observable behaviour>. |
-| FR-<AREA>-2 | S | The system shall <observable behaviour>, <qualifying condition>. |
+| FR-<AREA>-1 | M | The <actor> shall <observable behavior>. |
+| FR-<AREA>-2 | S | The system shall <observable behavior>, <qualifying condition>. |
 
 ## 2.2 <Next area> (`FR-<AREA2>`)
 
@@ -5218,7 +5218,7 @@ is a requirement: you can look at the screen and see whether it's true.
 
 **Priority is a real decision, not decoration.** **M** = the thing is broken/pointless without it.
 **S** = clearly wanted, survives a bad week. **C** = drop first, and expect to.
-If everything is M, you haven't prioritised — you've just written M forty times, and the first
+If everything is M, you haven't prioritized — you've just written M forty times, and the first
 schedule squeeze will make the call for you, badly.
 
 **Record the cut, don't delete it.** When something is dropped, say so in place with one line of
@@ -5415,7 +5415,7 @@ Note. It stops the next person re-finding it the expensive way.
   `/extensive-interview`.
 - **Watch for functional requirements drifting in here** ("the planner shall see a chart") and
   send them to the FR file. The drift usually goes one way: someone writes a UX requirement,
-  then hangs behaviour off it.
+  then hangs behavior off it.
 
 ---
 
@@ -5427,7 +5427,7 @@ Note. It stops the next person re-finding it the expensive way.
 - Out-of-scope decisions living only in someone's memory.
 - Letting a code review override a stack choice this file already settled, instead of changing
   this file.
-- Functional behaviour smuggled in under UX.
+- Functional behavior smuggled in under UX.
 - Skipping this file because the project is "just a demo" — the demo is exactly where the
   relaxations need writing down, because that's where you're making them.
 
@@ -5591,7 +5591,7 @@ are what issues, change requests, tests, and questions point at. Prose has nothi
 paraphrase it, and paraphrases drift.
 
 **Update them in the same change as the code.** Not a follow-up issue. A doc describing last
-week's behaviour is worse than no doc: it's a confident lie, and it gets believed.
+week's behavior is worse than no doc: it's a confident lie, and it gets believed.
 
 **Overclaims are more dangerous than omissions.** A doc saying "this is index-backed" when it
 isn't will send someone down a day-long dead end. A doc that's silent just sends them to the
@@ -5915,7 +5915,7 @@ changes.
   - <input with a NON-DEFAULT config value> → <expected shifts accordingly — proves it isn't
     hardcoded>
 - **Coverage** — <each distinct position/shape the change must handle>
-- **Degenerate cases** — <empty, zero, one, missing — and what the expected behaviour IS,
+- **Degenerate cases** — <empty, zero, one, missing — and what the expected behavior IS,
   decided here rather than left to the implementer>
 - **Integration** — <the API/route-level test that proves it end to end>
 - **Consistency regression** — <if this duplicates an existing computation, the test that stops
@@ -6102,7 +6102,7 @@ trigger: /test-design
 # /test-design
 
 This is the part of the process that bends least. Everything else — architecture, naming, how a
-fan-out organises itself — is negotiable. Test discipline is not.
+fan-out organizes itself — is negotiable. Test discipline is not.
 
 A test suite exists to tell you something you don't already know. Most of the ways tests fail are
 ways of quietly telling you nothing.
@@ -6345,7 +6345,7 @@ Closes #N
 | `chore` | housekeeping with no runtime effect |
 | `ci` | pipeline config |
 | `perf` | performance work |
-| `refactor` | behaviour-preserving restructure |
+| `refactor` | behavior-preserving restructure |
 | `ops` | deployment/infra |
 | `data` | seed files, fixtures, data assets — a real and useful type |
 
@@ -6548,7 +6548,7 @@ Use this only when the change genuinely explains itself. If you're unsure, it do
 | `chore` | housekeeping, no runtime effect |
 | `ci` | pipeline config |
 | `perf` | performance work |
-| `refactor` | behaviour-preserving restructure |
+| `refactor` | behavior-preserving restructure |
 | `ops` | deployment / infra |
 | `data` | seed files, fixtures, data assets |
 | `test+docs` | compound — legitimate when it genuinely is both |
@@ -7237,7 +7237,7 @@ length**.
 - Bullets that say "the service layer" when they could say `RunService.list()`.
 - Quietly omitting the thing you couldn't verify, so the change request looks complete.
 - Relaying a claim from the issue as established fact without checking it.
-- Docs left describing the old behaviour while the change request describes the new one.
+- Docs left describing the old behavior while the change request describes the new one.
 - Padding a trivial change with ceremony — or shipping a substantial one bare.
 
 ## Related
@@ -7506,7 +7506,7 @@ that nobody reads.
 "updated the docs" — which two files, and what they now say.
 
 **It volunteers a blast radius nobody asked about.** The `## Notable side effect` section flags
-that a *different* endpoint's behaviour moved as a consequence. The author found it, it wasn't
+that a *different* endpoint's behavior moved as a consequence. The author found it, it wasn't
 strictly a bug, and they surfaced it anyway. This is the single strongest trust signal in the
 whole MR: it's evidence the author went looking for what else they'd touched.
 
@@ -7519,7 +7519,7 @@ safe. But my tests can't exercise the real client path, so I'm flagging it.*
 That paragraph is what "not blocking, but flagging" should mean: **investigated, bounded, and
 honestly bounded** — not hand-waved. And it ends by naming the limit of its own evidence.
 
-**The test plan names what each test proves.** Not "5 new tests added" — five *behaviours*,
+**The test plan names what each test proves.** Not "5 new tests added" — five *behaviors*,
 each stated. A reviewer can compare that list against the risk and see the coverage matches.
 
 **It discloses a test whose premise it invalidated.** *"`test_list_runs_status_filter_excludes_other_statuses`,

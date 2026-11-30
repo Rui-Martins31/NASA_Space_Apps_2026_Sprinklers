@@ -226,3 +226,4 @@ See `/test-design` for what makes those cases good.
 - `/using-glab` — filing it on GitLab (`glab issue create`, and the flags that actually work);
   on another tracker, the equivalent lives in that tool's interface skill
 - `/delivery-loop` — where scoping sits in the end-to-end flow
+- `/english-only` — the issue is in US English, like everything else in the repo

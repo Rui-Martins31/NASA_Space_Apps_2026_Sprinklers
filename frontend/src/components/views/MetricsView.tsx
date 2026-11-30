@@ -94,7 +94,7 @@ function Series({ points, lang }: { points: Point[]; lang: Lang }) {
 
 type Shape = 'number' | 'month' | 'year' | 'date' | 'series12' | 'band12' | 'breakdown' | 'interval' | 'perMonth' | 'perDay' | 'perYear' | 'other'
 
-/** Recognise how to draw a value from its own shape. */
+/** Recognize how to draw a value from its own shape. */
 function shapeOf(v: unknown): Shape {
   if (typeof v === 'number') return 'number'
   if (Array.isArray(v)) {

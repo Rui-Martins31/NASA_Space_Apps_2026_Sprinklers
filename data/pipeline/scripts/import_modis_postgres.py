@@ -1,4 +1,4 @@
-"""Import validated lote 1 MODIS metrics into PostgreSQL-compatible storage.
+"""Import validated batch 1 MODIS metrics into PostgreSQL-compatible storage.
 
 Usage: DATABASE_URL=... python data/pipeline/scripts/import_modis_postgres.py [data/metrics]
 The source Parquet remains local. Imports resume at the last completed year.
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS modis_publication (
 
 
 def check_source(source):
-    """Refuse to import an incomplete publication: every table present, and lote 1 recorded as completed."""
+    """Refuse to import an incomplete publication: every table present, and batch 1 (`lote1`) recorded as completed."""
     for table in ('l1_cal_monthly', 'l1_cal_daily', 'l1_meta_month_validity', '_runs'):
         folder = source / table
         if not folder.is_dir() or not next(folder.rglob('*.parquet'), None):

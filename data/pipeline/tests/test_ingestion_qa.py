@@ -114,7 +114,7 @@ def test_sorted_groups_order_invariance_and_count_invariants():
     df.index = [9, 9, 2, 1, 1]
     result = qa01_schema_validation(df)
     assert_frame_equal(result, qa01_schema_validation(df.sample(frac=1, random_state=27)))
-    assert result.instrument.tolist() == ["MODIS", "VIIRS", "unknown"]     # global: o pais nao separa grupos
+    assert result.instrument.tolist() == ["MODIS", "VIIRS", "unknown"]     # global: the country does not split groups
     assert "country" not in result.columns
     assert result["n_rows"].tolist() == [3, 1, 1]
     assert result["pct_valid"].tolist() == [200 / 3, 100.0, 0.0]
@@ -134,7 +134,7 @@ def test_duplicates_manual_and_null_island():
     result = add03_duplicates(df)
     assert list(result.columns) == ["cell", "year", "instrument", "satellite",
                                     "n_rows", "n_dup_rows", "pct_dup", "n_null_island"]
-    assert result.satellite.tolist() == ["Terra", "Aqua", "Terra"]       # ordenado por cell: (0,0) antes de Portugal
+    assert result.satellite.tolist() == ["Terra", "Aqua", "Terra"]       # sorted by cell: (0,0) before Portugal
     by = {(int(r.cell), r.satellite): r for r in result.itertuples()}
     c_pt = int(cell_key([40.0], [-8.0])[0])
     c_null = int(cell_key([0.0], [0.0])[0])
@@ -147,7 +147,7 @@ def test_duplicates_manual_and_null_island():
 
 
 def test_duplicates_across_country_files_are_detected():
-    """O pais nao esta na chave: o mesmo ponto em dois ficheiros de paises e um duplicado."""
+    """The country is not in the key: the same point in two countries' files is a duplicate."""
     df = records({"country": "Portugal"}, {"country": "Spain"}, {"country": "Spain", "acq_time": "0931"})
     result = add03_duplicates(df)
     assert result.n_rows.tolist() == [3]

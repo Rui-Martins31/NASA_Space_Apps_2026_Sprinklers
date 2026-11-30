@@ -1,4 +1,4 @@
-"""Executa o notebook 09 (HAR-12 com S-NPP isolado, serie global) e verifica que o notebook 08 reaproveita as entradas."""
+"""Run notebook 09 (HAR-12 with isolated S-NPP, global series) and check that notebook 08 reuses the inputs."""
 
 import ast
 import contextlib
@@ -82,7 +82,7 @@ def test_isolated_snpp_notebook_estimates_step_and_l7_reuses_it(tmp_path):
     source, namespace = prepare(tmp_path)
     metrics = tmp_path / "metrics"
     sink = ParquetSink(metrics)
-    # os produtos NOAA-20 existentes e os ficheiros viirs-jpss1 nao se tocam nem se leem
+    # the existing NOAA-20 products and the viirs-jpss1 files are neither touched nor read
     baseline = pd.DataFrame({"cell": [GLOBAL_CELL], "factor_used": [9.0]})
     write_table(sink, "l6_har06_factor", baseline, partition_by=[])
     baseline_bytes = {p: p.read_bytes() for p in (metrics / "l6_har06_factor").rglob("*.parquet")}
@@ -99,11 +99,11 @@ def test_isolated_snpp_notebook_estimates_step_and_l7_reuses_it(tmp_path):
     assert set(namespace["monthly"].cell) == {GLOBAL_CELL}
     assert set(namespace["monthly"].series) == {"modis", "viirs"}
     assert namespace["factors"].cell.tolist() == [GLOBAL_CELL] and namespace["factors"].scope.tolist() == ["global"]
-    # 8 dias elegiveis (confianca h) por mes; S-NPP nao tem 2019, logo so 2018, 2020 e 2021 sao meses comparaveis (36)
+    # 8 eligible days (confidence h) per month; S-NPP has no 2019, so only 2018, 2020 and 2021 are comparable months (36)
     assert namespace["factors"].iloc[0].n_cal_months == 36
     assert namespace["factors"].iloc[0].sum_modis == 8 * 36 and namespace["factors"].iloc[0].sum_viirs == 16 * 36
 
-    # tabelas gravadas: globais pequenas (um ficheiro, sem particoes), `_runs` com o sentinela e os parametros
+    # saved tables: small global ones (one file, no partitions), `_runs` with the sentinel and the parameters
     for name in SIDECARS + ["l7_har12_residual_step"]:
         stored = sink.read(name)
         assert (stored.cell == GLOBAL_CELL).all() and not list((metrics / name).glob("*=*"))
@@ -119,7 +119,7 @@ def test_isolated_snpp_notebook_estimates_step_and_l7_reuses_it(tmp_path):
     assert {p: p.read_bytes() for p in baseline_bytes} == baseline_bytes
     assert not list(metrics.rglob("*.tmp")) and not list(metrics.rglob("*.old"))
 
-    # exportacao interrompida: o sentinela e apagado ANTES de escrever e so volta a existir no fim
+    # interrupted export: the sentinel is deleted BEFORE writing and only exists again at the end
     original = namespace["write_table"]
 
     def interrupted(sink_, name, df, **kwargs):
@@ -135,7 +135,7 @@ def test_isolated_snpp_notebook_estimates_step_and_l7_reuses_it(tmp_path):
     run(namespace, source, ("publish", "verify"))
     assert sink.read("_runs").lote.tolist() == ["har12_snpp"]
 
-    # o notebook 08 reaproveita as entradas isoladas (as suas entradas NOAA-20 sao outras)
+    # notebook 08 reuses the isolated inputs (its NOAA-20 inputs are different)
     noaa_root = tmp_path / "noaa"
     noaa_root.mkdir()
     synthetic_inputs(noaa_root)
@@ -163,9 +163,9 @@ def test_resume_per_source_file_and_grid_signature(tmp_path):
     part, marker = partial / "modis_2018.parquet", partial / "modis_2018.json"
     times = part.stat().st_mtime_ns
     run(namespace, source, ("build",))
-    assert part.stat().st_mtime_ns == times                                    # reutiliza
+    assert part.stat().st_mtime_ns == times                                    # reuses
     assert json.loads(marker.read_text(encoding="utf-8"))["grid_deg"] == 0.01
-    marker.write_text("{", encoding="utf-8")                                    # marcador corrompido: recalcula
+    marker.write_text("{", encoding="utf-8")                                    # corrupted marker: recomputes
     run(namespace, source, ("build",))
     assert json.loads(marker.read_text(encoding="utf-8"))["year"] == 2018
     part.unlink()
@@ -177,19 +177,19 @@ def test_resume_per_source_file_and_grid_signature(tmp_path):
     assert part.stat().st_mtime_ns != reused
     namespace["FORCE"] = False
     reused = part.stat().st_mtime_ns
-    namespace["GRID_DEG"] = 0.1                                                  # outra grelha invalida os parciais
+    namespace["GRID_DEG"] = 0.1                                                  # another grid invalidates the partials
     run(namespace, source, ("defs", "build", "publish"))
     assert part.stat().st_mtime_ns != reused
     assert json.loads(marker.read_text(encoding="utf-8"))["grid_deg"] == 0.1
     assert json.loads(ParquetSink(metrics).read("_runs").params.iloc[0])["grid_deg"] == 0.1
-    assert namespace["result"].iloc[0].step_raw == pytest.approx(8.0, abs=1e-9)   # 0.0 e 0.11 continuam em celulas distintas
+    assert namespace["result"].iloc[0].step_raw == pytest.approx(8.0, abs=1e-9)   # 0.0 and 0.11 are still in distinct cells
 
 
 def test_snpp_sensor_validation_and_dates_outside_the_file_year(tmp_path):
     source, namespace = prepare(tmp_path)
     path = tmp_path / "processed" / "viirs-snpp_2012.parquet"
     frame = pd.read_parquet(path)
-    frame.assign(satellite="N20").to_parquet(path, index=False)               # NOAA-20 mascarado de S-NPP
+    frame.assign(satellite="N20").to_parquet(path, index=False)               # NOAA-20 disguised as S-NPP
     with pytest.raises(ValueError, match="S-NPP satellite label"):
         run(namespace, source, ("defs", "build"))
     frame.assign(acq_date="2011-12-31").to_parquet(path, index=False)

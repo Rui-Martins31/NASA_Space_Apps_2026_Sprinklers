@@ -1,4 +1,4 @@
-"""Testes do pool de referencia historico (Lote 4). Valores esperados calculados a mao."""
+"""Tests of the historical reference pool (Batch 4). Expected values computed by hand."""
 import random
 import statistics
 
@@ -10,7 +10,7 @@ from metrics.history_pool import (
     MAX_UNKNOWN_DAYS, MIN_REF_YEARS, reference_fixed, reference_loo, valid_mask,
 )
 
-SIX = [10, 20, 30, 40, 50, 60]          # mes 3, anos 2001..2006 (exemplo trabalhado da secao 7B)
+SIX = [10, 20, 30, 40, 50, 60]          # month 3, years 2001..2006 (worked example from section 7B)
 
 
 def test_constants_are_frozen():
@@ -33,7 +33,7 @@ def test_fixed_worked_example():
     assert row["n_ref_years"] == 6
     assert row["ref_mean"] == 35.0 and row["ref_median"] == 35.0
     assert row["ref_std"] == pytest.approx(18.708286933869708)       # sqrt(1750/5), ddof=1
-    assert row["ref_p10"] == 15.0 and row["ref_p90"] == 55.0         # interpolacao linear
+    assert row["ref_p10"] == 15.0 and row["ref_p90"] == 55.0         # linear interpolation
 
 
 def test_fixed_has_twelve_months_per_cell_series_with_empty_months_na():
@@ -47,8 +47,8 @@ def test_fixed_has_twelve_months_per_cell_series_with_empty_months_na():
 
 def test_fixed_excludes_invalid_months():
     rows = series_rows([10, 20, 30, 40, 50, 60, 70])
-    rows[2].update(partial=True, cell_days=999)             # 2003 parcial
-    rows[4].update(n_unknown_days=1, cell_days=888)         # 2005 com dia desconhecido
+    rows[2].update(partial=True, cell_days=999)             # 2003 partial
+    rows[4].update(n_unknown_days=1, cell_days=888)         # 2005 with an unknown day
     row = [r for r in recs(reference_fixed(monthly_df(rows), min_ref_years=4)) if r["month"] == 3][0]
     assert row["n_ref_years"] == 5                          # 10, 20, 40, 60, 70
     assert row["ref_mean"] == 40.0
@@ -90,7 +90,7 @@ def test_loo_worked_example():
     got = recs(out)
     assert [r["n_ref_years"] for r in got] == [5] * 6
     assert [r["ref_mean"] for r in got] == [40.0, 38.0, 36.0, 34.0, 32.0, 30.0]
-    assert got[2]["ref_std"] == pytest.approx(20.736441353327718)    # outros: 10, 20, 40, 50, 60
+    assert got[2]["ref_std"] == pytest.approx(20.736441353327718)    # others: 10, 20, 40, 50, 60
     assert [r["n_below"] for r in got] == [0, 1, 2, 3, 4, 5]
     assert [r["n_equal"] for r in got] == [0] * 6
 
@@ -101,7 +101,7 @@ def test_loo_anomalies_sum_to_zero():
 
 
 def test_loo_counts_ties():
-    # valores 10, 20, 20, 20, 30, 40; para um ano com valor 20 os outros sao 10, 20, 20, 30, 40
+    # values 10, 20, 20, 20, 30, 40; for a year with value 20 the others are 10, 20, 20, 30, 40
     out = reference_loo(monthly_df(series_rows([10, 20, 20, 20, 30, 40])))
     got = recs(out)
     assert (got[1]["n_below"], got[1]["n_equal"]) == (1, 2)
@@ -111,17 +111,17 @@ def test_loo_counts_ties():
 
 def test_loo_invalid_evaluated_row_keeps_pool_stats_but_no_position():
     rows = series_rows([10, 20, 30, 40, 50, 60, 70])
-    rows[3].update(partial=True, cell_days=999)             # 2004 parcial: nao entra no pool
+    rows[3].update(partial=True, cell_days=999)             # 2004 partial: not in the pool
     got = recs(reference_loo(monthly_df(rows)))
     bad = got[3]
     assert bad["valid_month"] is False
     assert bad["n_ref_years"] == 6 and bad["ref_mean"] == 40.0     # (10+20+30+50+60+70)/6
     assert bad["n_below"] is None and bad["n_equal"] is None
-    assert got[0]["n_ref_years"] == 5                                # nao conta o proprio nem o parcial
+    assert got[0]["n_ref_years"] == 5                                # does not count itself or the partial one
 
 
 def test_loo_na_when_pool_too_small_after_removing_own_year():
-    got = recs(reference_loo(monthly_df(series_rows([10, 20, 30, 40, 50]))))    # 5 anos: sem o proprio, 4
+    got = recs(reference_loo(monthly_df(series_rows([10, 20, 30, 40, 50]))))    # 5 years: without itself, 4
     assert all(r["n_ref_years"] == 4 and r["ref_mean"] is None and r["n_below"] is None for r in got)
     assert recs(reference_loo(monthly_df(series_rows([10, 20, 30, 40, 50])), min_ref_years=4))[0]["ref_mean"] == 35.0
 
@@ -129,10 +129,10 @@ def test_loo_na_when_pool_too_small_after_removing_own_year():
 def test_loo_reference_window_rows_outside_window_use_whole_pool():
     got = recs(reference_loo(monthly_df(series_rows(SIX)), ref_start=2002, ref_end=2005, min_ref_years=3))
     by_year = {r["year"]: r for r in got}
-    assert by_year[2001]["n_ref_years"] == 4 and by_year[2001]["ref_mean"] == 35.0      # fora da janela
+    assert by_year[2001]["n_ref_years"] == 4 and by_year[2001]["ref_mean"] == 35.0      # outside the window
     assert by_year[2006]["n_ref_years"] == 4 and by_year[2006]["ref_mean"] == 35.0
     assert by_year[2003]["n_ref_years"] == 3
-    assert by_year[2003]["ref_mean"] == pytest.approx((20 + 40 + 50) / 3)               # dentro da janela, sem si
+    assert by_year[2003]["ref_mean"] == pytest.approx((20 + 40 + 50) / 3)               # inside the window, without itself
 
 
 def test_loo_months_and_groups_are_independent():
@@ -142,7 +142,7 @@ def test_loo_months_and_groups_are_independent():
     assert [r["ref_mean"] for r in got if r["cell"] == 2] == [40.0, 38.0, 36.0, 34.0, 32.0, 30.0]
 
 
-# --------------------------------------------------- vazio, esquema, ordem, oraculo
+# --------------------------------------------------- empty, schema, order, oracle
 def test_empty_and_missing_columns():
     empty = monthly_df([])
     assert len(reference_fixed(empty)) == 0 and len(reference_loo(empty)) == 0
@@ -180,7 +180,7 @@ def test_matches_pure_python_oracle_on_random_world():
     df = monthly_df(rows)
     valid = {(r["cell"], r["series"], r["month"], r["year"]): r["cell_days"]
              for r in rows if not r["partial"] and r["n_unknown_days"] == 0}
-    # fixa
+    # fixed
     for r in recs(reference_fixed(df)):
         vals = sorted(v for (c, s, m, y), v in valid.items() if (c, s, m) == (r["cell"], r["series"], r["month"]))
         assert r["n_ref_years"] == len(vals)
@@ -207,11 +207,11 @@ def test_matches_pure_python_oracle_on_random_world():
             assert r["ref_mean"] is None
 
 
-# ------------------------------------------------ guardas de entrada (revisao independente)
+# ------------------------------------------------ input guards (independent review)
 def test_duplicate_keys_raise_instead_of_inflating_the_pool():
-    dup = monthly_df(series_rows(SIX) + [{"year": 2003, "cell_days": 99}])      # 2003 repetido
+    dup = monthly_df(series_rows(SIX) + [{"year": 2003, "cell_days": 99}])      # 2003 repeated
     for fn in (reference_fixed, reference_loo):
-        with pytest.raises(ValueError, match="repetida"):
+        with pytest.raises(ValueError, match="repeated key"):
             fn(dup)
 
 
@@ -221,7 +221,7 @@ def test_require_no_na_names_the_columns():
     df["cell_days"] = pd.array([1, pd.NA, 3, 4, 5, 6], dtype="Int64")
     with pytest.raises(ValueError, match=r"\['cell_days'\]"):
         require_no_na(df, ["cell_days", "year"])
-    require_no_na(df, ["year", "month"])                                      # sem falta: nao levanta
+    require_no_na(df, ["year", "month"])                                      # nothing missing: does not raise
 
 
 def test_category_dtype_keys_give_same_result_and_no_future_warning():
@@ -229,7 +229,7 @@ def test_category_dtype_keys_give_same_result_and_no_future_warning():
     df = monthly_df(series_rows(SIX) + series_rows(SIX, cell=2))
     cat = df.astype({"series": "category"})
     with warnings.catch_warnings():
-        warnings.simplefilter("error")                                        # FutureWarning vira erro
+        warnings.simplefilter("error")                                        # FutureWarning becomes an error
         loo, fixed = reference_loo(cat), reference_fixed(cat)
     pd.testing.assert_frame_equal(loo.astype({"series": "object"}),
                                   reference_loo(df).astype({"series": "object"}), check_dtype=False)

@@ -1,9 +1,9 @@
-"""Executa as celulas reais do notebook 08 (L7, HAR-08..14) com tabelas L1/L6 e `processed/` sinteticos.
+"""Run the real cells of notebook 08 (L7, HAR-08..14) with synthetic L1/L6 tables and `processed/`.
 
-As tabelas L1 e o fator HAR-06 vem das celulas A..E de `test_notebook_lote6` (2018..2023, todos os meses validos):
-A modis 3 / viirs 6 (fator 2), B 2 / 2 (1), C 0 / 1 (sem fator proprio: fallback global 1056/600 = 1.76), D m / 2m (2),
-E 1 / 0 (0.0); a serie global e modis 6 + m e viirs 9 + 2m (m = mes). Os ficheiros `processed/` (2018, 2019, 2022) so servem
-a HAR-13/14, que recontam as deteccoes por variante.
+The L1 tables and the HAR-06 factor come from cells A..E of `test_notebook_lote6` (2018..2023, every month valid):
+A modis 3 / viirs 6 (factor 2), B 2 / 2 (1), C 0 / 1 (no factor of its own: global fallback 1056/600 = 1.76), D m / 2m (2),
+E 1 / 0 (0.0); the global series is modis 6 + m and viirs 9 + 2m (m = month). The `processed/` files (2018, 2019, 2022) only serve
+HAR-13/14, which recount the detections per variant.
 """
 
 import ast
@@ -32,7 +32,7 @@ TABLES = ERROR_TABLES | SMALL_TABLES
 
 
 def synthetic_inputs(root, empty=False):
-    """Cria `processed/` e `metrics/` (l1_cal_monthly, l1_meta_month_validity, l6_har06_factor) em `root`."""
+    """Create `processed/` and `metrics/` (l1_cal_monthly, l1_meta_month_validity, l6_har06_factor) in `root`."""
     processed, metrics = root / "processed", root / "metrics"
     processed.mkdir()
     metrics.mkdir()
@@ -55,7 +55,7 @@ def synthetic_inputs(root, empty=False):
 
 
 def notebook_sources():
-    """(repo, {tag: codigo}) com as celulas de codigo etiquetadas por `# cell: <tag>` do notebook 08."""
+    """(repo, {tag: code}) with the code cells of notebook 08 tagged by `# cell: <tag>`."""
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "data/pipeline/notebooks/08_metrics_lote7.ipynb").read_text(encoding="utf-8"))
     sources, codes = {}, []
@@ -124,7 +124,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     original = namespace["write_run"]
     namespace["write_run"] = lambda s, *a, **k: (seen.append(set(s.names())), original(s, *a, **k))[1]
     run(namespace, source, ("inputs", "variants", "slices", "publish", "verify"))
-    assert len(seen) == 1 and TABLES <= seen[0] and "_runs" not in seen[0]       # `_runs` por ultimo
+    assert len(seen) == 1 and TABLES <= seen[0] and "_runs" not in seen[0]       # `_runs` last
     runs = sink.read("_runs")
     assert runs.lote.tolist() == ["lote7"] and runs.grid_deg.tolist() == [0.01]
     assert set(json.loads(runs.tables.iloc[0])) == TABLES
@@ -133,13 +133,13 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     assert params["sensitivity_years"] == [2018, 2019, 2022] and params["har12_source"] == "none"
     assert {n for n in sink.names() if n.startswith("l7_")} == TABLES
 
-    # HAR-08..11: valores escritos a mao por celula e a linha global (fator global 1.76)
+    # HAR-08..11: values written by hand per cell and the global row (global factor 1.76)
     mae = table(sink, "l7_har08_mae")
     assert len(mae) == 6 and mae.cell.tolist().count(GLOBAL_CELL) == 1
     assert [(cell_row(mae, n).n_pairs, cell_row(mae, n).mae_raw, cell_row(mae, n).mae_adjusted) for n in "ABE"] == [
         (24, 3.0, 0.0), (24, 0.0, 0.0), (24, 1.0, 0.0)]
     assert (cell_row(mae, "D").mae_raw, cell_row(mae, "D").mae_adjusted) == (6.5, 0.0)
-    assert (cell_row(mae, "C").mae_raw, cell_row(mae, "C").mae_adjusted) == (1.0, 1.0)     # 0 x 1.76 continua a errar 1
+    assert (cell_row(mae, "C").mae_raw, cell_row(mae, "C").mae_adjusted) == (1.0, 1.0)     # 0 x 1.76 is still off by 1
     g = global_row(mae)
     assert (g.n_pairs, g.n_adjusted_pairs, g.mae_raw) == (24, 24, 9.5)
     assert g.mae_adjusted == pytest.approx(0.72)
@@ -152,7 +152,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     assert cell_row(reduction, "A").error_reduction_pct == 100.0 and np.isnan(cell_row(reduction, "B").error_reduction_pct)
     assert global_row(reduction).error_reduction_pct == pytest.approx(100 * (9.5 - 0.72) / 9.5)
 
-    # a computacao por fatias == as funcoes sem fatias sobre a tabela densa e o fator HAR-06 completo
+    # the sliced computation == the unsliced functions on the dense table and the full HAR-06 factor
     dense, options = dense_frame(), dict(cal_start=2018, cal_end=2021, test_start=2022, max_unknown_days=0)
     factors = hf.har06_factor(dense, min_cal_months=24, **options)
     for name, function in [("l7_har08_mae", he.har08_mae), ("l7_har09_wape", he.har09_wape),
@@ -161,7 +161,7 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
         actual = table(sink, name).drop(columns=CELL_COLUMNS)
         assert_frame_equal(actual[expected.columns], expected, check_dtype=False)
 
-    # HAR-12 sem entradas S-NPP; HAR-13/14 globais por variante (a mao: ver o docstring do modulo e o notebook)
+    # HAR-12 without S-NPP inputs; HAR-13/14 global per variant (by hand: see the module docstring and the notebook)
     step = table(sink, "l7_har12_residual_step")
     assert step.cell.tolist() == [GLOBAL_CELL] and step.status.tolist() == ["requires_snpp_inputs"]
     grids = table(sink, "l7_har13_grid_sensitivity")
@@ -174,13 +174,13 @@ def test_roundtrip_hand_values_and_equals_the_unsliced_computation(tmp_path, chu
     assert confidence.loc["all_confidence", "sum_viirs"] == 36 and confidence.loc["high_only", "sum_viirs"] == 12
     assert confidence.loc["all_confidence", "factor_used"] == 1.5
 
-    # colunas de celula: so as linhas por celula as levam; a linha global fica sem ilat/lat
+    # cell columns: only the per-cell rows carry them; the global row has no ilat/lat
     for name in ERROR_TABLES:
         frame = sink.read(name)
         assert {"cell", *CELL_COLUMNS} <= set(frame.columns) and "country" not in frame.columns
         assert frame[frame.cell == GLOBAL_CELL][CELL_COLUMNS].isna().all().all()
     assert not list(metrics.rglob("*.tmp")) and not list(metrics.rglob("*.old"))
-    assert {p: p.read_bytes() for p in inputs} == inputs                         # as entradas ficam intactas
+    assert {p: p.read_bytes() for p in inputs} == inputs                         # the inputs stay untouched
 
 
 def test_chunking_does_not_change_the_results(tmp_path):
@@ -219,7 +219,7 @@ def test_resume_markers_signatures_and_force(tmp_path):
     assert year_part.stat().st_mtime_ns != reused[0] and slice_part.stat().st_mtime_ns != reused[1]
     namespace["FORCE"] = False
 
-    # um fator diferente (notebook 07 refeito) invalida as fatias de erros mas nao as contagens por variante
+    # a different factor (notebook 07 redone) invalidates the error slices but not the per-variant counts
     reused = (year_part.stat().st_mtime_ns, slice_part.stat().st_mtime_ns)
     factors = sink.read("l6_har06_factor")
     factors.loc[factors.cell == cell_of("A"), "factor_used"] = 1.0
@@ -227,7 +227,7 @@ def test_resume_markers_signatures_and_force(tmp_path):
     run(namespace, source)
     assert year_part.stat().st_mtime_ns == reused[0] and slice_part.stat().st_mtime_ns != reused[1]
     assert table(sink, "l7_har08_mae").pipe(cell_row, "A").mae_adjusted == 3.0          # 3 x 1.0 contra viirs 6
-    # a serie global (nova validade) invalida a contagem por variante desse ano
+    # the global series (new validity) invalidates that year's per-variant count
     validity = sink.read("l1_meta_month_validity")
     validity.loc[(validity.year == 2018) & (validity.month == 1), "n_unknown_days"] = 5
     write_table(sink, "l1_meta_month_validity", validity, grid_deg=0.01, partition_by=[])
@@ -249,7 +249,7 @@ def test_har12_uses_the_snpp_inputs_only_when_the_sentinel_is_complete(tmp_path)
     factor = pd.DataFrame([[GLOBAL_CELL, 1.0, False]], columns=["cell", "factor_used", "uses_global_fallback"])
     write_table(sink, "l7_har12_snpp_monthly", snpp, grid_deg=0.01, partition_by=[])
     write_table(sink, "l7_har12_snpp_factor", factor, grid_deg=0.01, partition_by=[])
-    run(namespace, source, ("publish",))                                       # sem a linha em `_runs`: nao ha sentinela
+    run(namespace, source, ("publish",))                                       # without the row in `_runs`: there is no sentinel
     assert table(sink, "l7_har12_residual_step").status.tolist() == ["requires_snpp_inputs"]
     write_run(sink, "har12_snpp", params={"model_options": model}, tables={"l7_har12_snpp_monthly": len(snpp)})
     run(namespace, source, ("publish",))
@@ -257,7 +257,7 @@ def test_har12_uses_the_snpp_inputs_only_when_the_sentinel_is_complete(tmp_path)
     assert step.status.tolist() == ["ok"] and step.reference_sensor.tolist() == ["viirs-snpp"]
     assert step.step_raw.iloc[0] == pytest.approx(6.0, abs=1e-9) and step.cell.tolist() == [GLOBAL_CELL]
     assert set(sink.read("_runs").lote) == {"har12_snpp", "lote7"}
-    shutil.rmtree(metrics / "l7_har12_snpp_factor")                              # sidecar em falta: volta a requires_snpp_inputs
+    shutil.rmtree(metrics / "l7_har12_snpp_factor")                              # missing sidecar: back to requires_snpp_inputs
     run(namespace, source, ("publish",))
     assert table(sink, "l7_har12_residual_step").status.tolist() == ["requires_snpp_inputs"]
 

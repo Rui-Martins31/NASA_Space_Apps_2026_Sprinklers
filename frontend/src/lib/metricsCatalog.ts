@@ -1,4 +1,4 @@
-// Catalogue of metrics, read straight from the team's CSV (single source of truth).
+// Catalog of metrics, read straight from the team's CSV (single source of truth).
 // The frontend only DISPLAYS metrics: every value comes from the backend
 // (POST /api/<metric id in lowercase>). Here we only keep:
 //   - names / descriptions (from the CSV)
@@ -14,9 +14,9 @@ export interface MetricDef {
   description: string
   unit: string
   calculation: string
-  priority: string // MVP | Desejável | Opcional | Extra | Validação | ...
-  nameEn?: string
-  descriptionEn?: string
+  priority: string // MVP | Desirable | Optional | Extra | Validation | ...
+  namePt?: string
+  descriptionPt?: string
 }
 
 /** Small CSV parser (handles quotes and commas inside quotes). */
@@ -63,14 +63,14 @@ export const METRICS: MetricDef[] = (() => {
       return {
         id: get('id'),
         code: get('id').toLowerCase().replace(/-/g, '_'),
-        category: get('categoria'),
-        name: get('nome_metrica'),
-        description: get('descricao'),
-        unit: get('unidade'),
-        calculation: get('calculo'),
-        priority: get('prioridade'),
-        nameEn: get('nome_metrica_en') || undefined, // optional columns, if the team adds them
-        descriptionEn: get('descricao_en') || undefined,
+        category: get('category'),
+        name: get('metric_name'),
+        description: get('description'),
+        unit: get('unit'),
+        calculation: get('calculation'),
+        priority: get('priority'),
+        namePt: get('metric_name_pt') || undefined, // Portuguese UI text
+        descriptionPt: get('description_pt') || undefined,
       }
     })
     .filter((m) => m.id && !HIDDEN_PREFIXES.some((p) => m.id.startsWith(p)))
@@ -81,29 +81,30 @@ export const DEFAULT_SELECTION = METRICS.filter((m) => m.priority === 'MVP').map
 /** Categories in the order they appear in the CSV. */
 export const CATEGORIES = [...new Set(METRICS.map((m) => m.category))]
 
-const CATEGORY_EN: Record<string, string> = {
-  'Calendário e resumo': 'Calendar & summary',
-  'Comparação histórica': 'Historical comparison',
-  'Distribuição espacial': 'Spatial distribution',
-  'Características das deteções': 'Detection characteristics',
-  'Ingestão e qualidade': 'Ingestion & quality',
-  'Validação da harmonização': 'Harmonization validation',
+// Portuguese UI labels for the CSV's English categories and priorities
+const CATEGORY_PT: Record<string, string> = {
+  'Calendar and summary': 'Calendário e resumo',
+  'Historical comparison': 'Comparação histórica',
+  'Spatial distribution': 'Distribuição espacial',
+  'Detection characteristics': 'Características das deteções',
+  'Ingestion and quality': 'Ingestão e qualidade',
+  'Harmonization validation': 'Validação da harmonização',
 }
-const PRIORITY_EN: Record<string, string> = {
+const PRIORITY_PT: Record<string, string> = {
   MVP: 'MVP',
-  Desejável: 'Desirable',
-  Opcional: 'Optional',
+  Desirable: 'Desejável',
+  Optional: 'Opcional',
   Extra: 'Extra',
-  Validação: 'Validation',
+  Validation: 'Validação',
 }
 
-export const categoryLabel = (c: string, lang: Lang) => (lang === 'en' ? (CATEGORY_EN[c] ?? c) : c)
-export const priorityLabel = (p: string, lang: Lang) => (lang === 'en' ? (PRIORITY_EN[p] ?? p) : p)
-export const metricName = (m: MetricDef, lang: Lang) => (lang === 'en' && m.nameEn ? m.nameEn : m.name)
-export const metricDescription = (m: MetricDef, lang: Lang) => (lang === 'en' && m.descriptionEn ? m.descriptionEn : m.description)
+export const categoryLabel = (c: string, lang: Lang) => (lang === 'pt' ? (CATEGORY_PT[c] ?? c) : c)
+export const priorityLabel = (p: string, lang: Lang) => (lang === 'pt' ? (PRIORITY_PT[p] ?? p) : p)
+export const metricName = (m: MetricDef, lang: Lang) => (lang === 'pt' && m.namePt ? m.namePt : m.name)
+export const metricDescription = (m: MetricDef, lang: Lang) => (lang === 'pt' && m.descriptionPt ? m.descriptionPt : m.description)
 
 // ---------------------------------------------------------------------------
-// The shape of `value` is recognised from the value itself (see MetricsView),
+// The shape of `value` is recognized from the value itself (see MetricsView),
 // so a metric that changes shape on the backend still displays.
 // This list is only used to build fake values (VITE_USE_MOCK=true).
 

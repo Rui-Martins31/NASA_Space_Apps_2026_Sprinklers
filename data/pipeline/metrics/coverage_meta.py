@@ -1,6 +1,6 @@
-"""Metricas de meta-cobertura do Lote 4: ADD-01 (satelites ativos) e ADD-02 (dias sem deteccoes).
+"""Batch 4 meta-coverage metrics: ADD-01 (active satellites) and ADD-02 (days with no detections).
 
-Funcoes puras sobre as tabelas `l1_obs01_raw_counts` e `l1_cal_coverage`, sem I/O.
+Pure functions over the `l1_obs01_raw_counts` and `l1_cal_coverage` tables, no I/O.
 """
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ ADD02_COLUMNS = ["instrument", "year", "month", "n_days", "n_zero_days", "pct_ze
 
 
 def add01_active_satellites(obs01: pd.DataFrame) -> pd.DataFrame:
-    """ADD-01: satelites ativos por instrumento e mes, a nivel global.
-    Soma `n_raw` por (instrumento, ano, mes, satelite) sobre todas as celulas; o satelite e
-    ativo se a soma for > 0. Meses sem satelite ativo nao aparecem."""
+    """ADD-01: active satellites per instrument and month, at the global level.
+    Sums `n_raw` per (instrument, year, month, satellite) over all cells; the satellite is
+    active if the sum is > 0. Months with no active satellite do not appear."""
     require_columns(obs01, ["cell", "year", "month", "instrument", "satellite", "n_raw"])
     require_no_na(obs01, ["year", "month", "instrument", "satellite", "n_raw"])
     work = pd.DataFrame({
@@ -40,15 +40,15 @@ def add01_active_satellites(obs01: pd.DataFrame) -> pd.DataFrame:
 
 
 def add02_zero_days(coverage: pd.DataFrame) -> pd.DataFrame:
-    """ADD-02: dias sem deteccoes globais por instrumento e mes.
-    `n_days` = dias do calendario do sensor nesse mes (meses das pontas podem ser parciais);
-    `n_zero_days` = dias com n_rows_global == 0; `pct_zero_days` = 100 * n_zero_days / n_days.
-    Soma n_rows_global de (instrumento, data) repetidos (varios ficheiros) antes de contar."""
+    """ADD-02: days with no global detections per instrument and month.
+    `n_days` = the sensor's calendar days in that month (the months at the ends may be partial);
+    `n_zero_days` = days with n_rows_global == 0; `pct_zero_days` = 100 * n_zero_days / n_days.
+    Sums n_rows_global over repeated (instrument, date) rows (several files) before counting."""
     require_columns(coverage, ["instrument", "date", "n_rows_global"])
     require_no_na(coverage, ["instrument", "date", "n_rows_global"])
     work = pd.DataFrame({
         "instrument": coverage["instrument"].astype(object).to_numpy(),
-        "date": pd.to_datetime(coverage["date"]).dt.normalize().to_numpy(),   # um dia = uma data (sem hora)
+        "date": pd.to_datetime(coverage["date"]).dt.normalize().to_numpy(),   # one day = one date (no time)
         "n_rows_global": coverage["n_rows_global"].astype("int64").to_numpy(),
     })
     days = work.groupby(["instrument", "date"], observed=True)["n_rows_global"].sum().reset_index()

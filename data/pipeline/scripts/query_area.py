@@ -1,8 +1,8 @@
-"""Exemplo de consulta por area (lat, lon, raio) as tabelas por celula, com DuckDB.
+"""Example of an area query (lat, lon, radius) on the per-cell tables, with DuckDB.
 
-Mostra, e os testes verificam, que o esquema gravado pelo pipeline (colunas `ilat, ilon, lat, lon,
-lat_band` e pastas particionadas por `series`/`lat_band`) basta para o backend ir buscar uma area.
-Nao e o backend: so a consulta de referencia.
+It shows, and the tests check, that the schema saved by the pipeline (columns `ilat, ilon, lat, lon,
+lat_band` and folders partitioned by `series`/`lat_band`) is enough for the backend to fetch an area.
+It is not the backend: only the reference query.
 
     python data/pipeline/scripts/query_area.py data/metrics l1_cal_monthly 38.72 -9.14 20 combined
 """
@@ -17,8 +17,8 @@ KM_PER_DEG_LAT = 111.195
 
 
 def bounding_box(lat: float, lon: float, radius_km: float) -> tuple[float, float, float, float]:
-    """(lat_min, lat_max, lon_min, lon_max) do retangulo que contem o circulo. Nao trata o
-    antimeridiano (±180) nem os polos: nestes casos devolve o mundo todo em longitude."""
+    """(lat_min, lat_max, lon_min, lon_max) of the rectangle that contains the circle. It does not handle
+    the antimeridian (±180) or the poles: in those cases it returns the whole world in longitude."""
     dlat = radius_km / KM_PER_DEG_LAT
     lat_min, lat_max = max(-90.0, lat - dlat), min(90.0, lat + dlat)
     cos_lat = math.cos(math.radians(max(abs(lat_min), abs(lat_max))))
@@ -32,9 +32,9 @@ def bounding_box(lat: float, lon: float, radius_km: float) -> tuple[float, float
 
 def area_monthly_series(root, table: str, lat: float, lon: float, radius_km: float, series: str,
                         value: str = "cell_days"):
-    """Soma de `value` por (year, month) nas celulas cujo CENTRO esta a `radius_km` de (lat, lon).
-    Devolve um DataFrame [year, month, value, n_cells]. Usa a poda por `lat_band` e por
-    `lat`/`lon` antes da distancia (haversine)."""
+    """Sum of `value` per (year, month) over the cells whose CENTER is within `radius_km` of (lat, lon).
+    Returns a DataFrame [year, month, value, n_cells]. Uses pruning by `lat_band` and by
+    `lat`/`lon` before the distance (haversine)."""
     import duckdb
     lat_min, lat_max, lon_min, lon_max = bounding_box(lat, lon, radius_km)
     path = (Path(root) / table).as_posix().replace("'", "''")

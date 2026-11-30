@@ -86,6 +86,9 @@ truth, so a divergence is a bug to reconcile, not a judgment call you get to mak
 
 **Update the docs in the same change.** Not a follow-up. See `/review-gate` lens 2.
 
+**Write it in US English** — code, comments, docs, commits, the change request — even when the
+file you're editing is in Portuguese. See `/english-only`.
+
 **Follow the simplicity ladder** for anything you add — `/review-gate` owns it, rung 1 ("does
 this need to exist at all?") through rung 7 ("the minimum code that works"). The most common
 slop is reimplementing what already lives a few files over.
@@ -198,3 +201,4 @@ Who gets interrupted, and when:
 - `/commit-message` — the commits underneath the change request
 - `/using-glab` — the GitLab CLI mechanics for steps 6 and 8 (or your tracker's equivalent)
 - `/develop-for-air` — when the thing you're shipping runs on AIR
+- `/english-only` — the language everything in steps 4–6 is written in

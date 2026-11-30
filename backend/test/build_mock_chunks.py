@@ -27,13 +27,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent))  # import backend modules
 
 from src import config
 
-# Coordinates have at most 4 decimals, so the grid maths is done in integers
+# Coordinates have at most 4 decimals, so the grid math is done in integers
 # (floor() on floats puts some points in the wrong chunk).
 SCALE = 10_000
 
 
 def chunk_centre(lat, lon, size=config.CHUNK_SIZE_DEG):
-    """Centre of the grid chunk that contains the point."""
+    """Center of the grid chunk that contains the point."""
     step = round(size * SCALE)
     row = (round(lat * SCALE) + 90 * SCALE) // step
     col = (round(lon * SCALE) + 180 * SCALE) // step

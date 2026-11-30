@@ -119,7 +119,7 @@ export function yearlyAnomalies(cal: CalendarEntry[], means: number[]) {
 }
 
 // ---------------------------------------------------------------------------
-// Calendar colour scales (C2, C6). Every scale has 7 classes plus a legend.
+// Calendar color scales (C2, C6). Every scale has 7 classes plus a legend.
 
 export interface ScaleClass {
   color: string
@@ -134,7 +134,7 @@ export interface CalendarScaleInfo {
   zero?: ScaleClass
 }
 
-// Cividis (colour-blind safe) sampled into 7 classes, dark → bright
+// Cividis (color-blind safe) sampled into 7 classes, dark → bright
 const SEQ = ['#00224e', '#2a3f6c', '#4f5a6f', '#727274', '#988e72', '#c3b369', '#fee838']
 // Diverging for anomalies, tuned for a dark background: blue below, neutral, ember above
 const DIV = ['#6aa8ff', '#3f74c0', '#2a4566', '#2a2f38', '#6e3420', '#b5501d', '#ff7a2e']

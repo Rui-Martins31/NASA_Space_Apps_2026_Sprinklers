@@ -1,8 +1,8 @@
-"""Testes das metricas de contagem do Lote 1 por celula: OBS-01/02/03, QA-02/03/04.
+"""Tests of the Batch 1 per-cell count metrics: OBS-01/02/03, QA-02/03/04.
 
-Os valores esperados foram calculados a mao (ver comentarios). Celulas de 0.1 graus (grelha por defeito):
-A = (10.05, 20.05), B = (10.15, 20.05) e C = (10.25, 20.05) estao no centro de celulas distintas.
-O pais ja nao e chave: linhas de paises diferentes na mesma celula somam-se.
+The expected values were computed by hand (see the comments). 0.1-degree cells (default grid):
+A = (10.05, 20.05), B = (10.15, 20.05) and C = (10.25, 20.05) are at the center of distinct cells.
+The country is no longer a key: rows from different countries in the same cell add up.
 """
 import random
 from fractions import Fraction
@@ -28,7 +28,7 @@ CC = int(cell_key([10.25], [20.05])[0])
 
 
 def recs(df, cols=None):
-    """Lista de dicts (valores python) para comparar com exatidao, sem depender do dtype."""
+    """List of dicts (python values) to compare exactly, without depending on the dtype."""
     cols = cols or list(df.columns)
     return [{c: (None if pd.isna(r[c]) else r[c]) for c in cols}
             for r in df.to_dict("records")]
@@ -39,13 +39,13 @@ def test_cell_constants_are_distinct_and_ordered():
 
 
 # --------------------------------------------------------------------------- D1
-# r1 A MODIS Terra 2020-01-05            elegivel
-# r2 A MODIS Terra 2020-01-20 conf l     NAO elegivel
-# r3 A MODIS Aqua  2020-02-01            elegivel
-# r4 B VIIRS N20   2020-01-05 (pais Other)  elegivel
-# r5 A MODIS Terra 2021-01-01            elegivel
-# r6 A MODIS Terra 2022-03-03 type 2     NAO elegivel (conf h)
-# r7 A MODIS Terra 2021-06-01 conf NA    NAO elegivel
+# r1 A MODIS Terra 2020-01-05            eligible
+# r2 A MODIS Terra 2020-01-20 conf l     NOT eligible
+# r3 A MODIS Aqua  2020-02-01            eligible
+# r4 B VIIRS N20   2020-01-05 (country Other)  eligible
+# r5 A MODIS Terra 2021-01-01            eligible
+# r6 A MODIS Terra 2022-03-03 type 2     NOT eligible (conf h)
+# r7 A MODIS Terra 2021-06-01 conf NA    NOT eligible
 @pytest.fixture
 def d1():
     return make_df([
@@ -79,7 +79,7 @@ def test_obs01_raw_counts_manual(d1):
 def test_obs03_filtered_counts_manual_keeps_zero_groups(d1):
     out = obs03_filtered_counts(d1)
     assert list(out.columns) == K5 + ["n_eligible"]
-    assert [r["n_eligible"] for r in recs(out)] == [1, 1, 1, 0, 0, 1]   # mesmos grupos de OBS-01
+    assert [r["n_eligible"] for r in recs(out)] == [1, 1, 1, 0, 0, 1]   # same groups as OBS-01
 
 
 def test_qa02_retention_manual(d1):
@@ -92,7 +92,7 @@ def test_qa02_retention_manual(d1):
 def test_qa02_retention_zero_denominator_is_na():
     out = counts._pct(pd.Series([1, 1, 0]), pd.Series([2, 0, 0]))
     assert out.iloc[0] == 50.0
-    assert pd.isna(out.iloc[1])      # 1/0 daria inf sem a protecao
+    assert pd.isna(out.iloc[1])      # 1/0 would give inf without the guard
     assert pd.isna(out.iloc[2])      # 0/0
 
 
@@ -104,7 +104,7 @@ def test_obs02_confidence_dist_manual(d1):
         (CA, 2020, "MODIS", "h", 2),
         (CA, 2020, "MODIS", "l", 1),
         (CA, 2021, "MODIS", "h", 1),
-        (CA, 2021, "MODIS", "unknown", 1),     # classe NA vira 'unknown'
+        (CA, 2021, "MODIS", "unknown", 1),     # NA class becomes 'unknown'
         (CA, 2022, "MODIS", "h", 1),
         (CB, 2020, "VIIRS", "h", 1),
     ]
@@ -118,13 +118,13 @@ def test_obs02_pct_sums_to_100_per_group(d1):
 
 
 # --------------------------------------------------------------------------- D2
-# Terra A: a 01-05, b 01-05 (duplicada), d 01-06, j 01-05 (pais Other, MESMA celula) ; e 01-06 conf l (fora)
-#   n_eligible 4; celulas-dia {(A,5),(A,6)} = 2; agrupados 2   <- j mostra que o pais nao separa
+# Terra A: a 01-05, b 01-05 (duplicate), d 01-06, j 01-05 (country Other, SAME cell) ; e 01-06 conf l (out)
+#   n_eligible 4; cell-days {(A,5),(A,6)} = 2; grouped 2   <- j shows that the country does not split them
 # Terra B: c 01-05 -> 1; 1; 0
 # Aqua  A: f 01-05 -> 1; 1; 0 ; Aqua B: g 01-07 -> 1; 1; 0
 # VIIRS N20 A: h, i 01-05 -> 2; 1; 1
-# qa04 MODIS A: soma Aqua 1 + Terra 2 = 3; uniao {5,6} = 2; redundante 1
-# qa04 MODIS B: Aqua {7} + Terra {5} = 2; uniao 2; redundante 0
+# qa04 MODIS A: sum Aqua 1 + Terra 2 = 3; union {5,6} = 2; redundant 1
+# qa04 MODIS B: Aqua {7} + Terra {5} = 2; union 2; redundant 0
 @pytest.fixture
 def d2():
     return make_df([
@@ -171,13 +171,13 @@ def test_qa04_single_satellite_instrument_is_never_redundant(d2):
 
 
 def test_qa04_does_not_mix_modis_and_viirs():
-    """MODIS e VIIRS na mesma celula-dia NAO sao redundancia dentro do sensor."""
+    """MODIS and VIIRS on the same cell-day are NOT redundancy within the sensor."""
     df = make_df([{**A}, {**A, "instrument": "VIIRS", "satellite": "N20"}])
     assert qa04_redundancy(df)["n_redundant"].tolist() == [0, 0]
 
 
 def test_country_is_not_part_of_the_key():
-    """A mesma celula-dia em dois paises (ficheiros de fronteira) conta uma vez em QA-03/QA-04."""
+    """The same cell-day in two countries (border files) counts once in QA-03/QA-04."""
     df = make_df([{**A, "country": "P"}, {**A, "country": "Q"}])
     q3 = qa03_cellday_grouped(df)
     assert recs(q3) == [dict(cell=CA, year=2020, instrument="MODIS", satellite="Terra",
@@ -186,7 +186,7 @@ def test_country_is_not_part_of_the_key():
     assert "country" not in obs01_raw_counts(df).columns
 
 
-# ------------------------------------------------------- vazio, datas, esquema, ordem
+# ------------------------------------------------------- empty, dates, schema, order
 FUNCS = [obs01_raw_counts, obs02_confidence_dist, obs03_filtered_counts,
          qa02_retention, qa03_cellday_grouped, qa04_redundancy]
 
@@ -220,14 +220,14 @@ def test_order_of_rows_does_not_matter(fn, d1, d2):
 
 
 def test_invalid_dates_are_excluded_and_counted():
-    df = make_df([{"acq_date": "2020-01-05"}, {"acq_date": "2020-13-45"}, {"acq_date": "lixo"}])
+    df = make_df([{"acq_date": "2020-01-05"}, {"acq_date": "2020-13-45"}, {"acq_date": "garbage"}])
     assert count_invalid_dates(df) == 2
     assert obs01_raw_counts(df)["n_raw"].tolist() == [1]
     assert qa03_cellday_grouped(df)["n_eligible"].tolist() == [1]
 
 
 def test_invariants_on_totals(d1, d2):
-    # n_raw: d1 tem 7 linhas, d2 tem 10; elegiveis (contados a mao nos comentarios dos fixtures): 4 e 9
+    # n_raw: d1 has 7 rows, d2 has 10; eligible (counted by hand in the fixtures' comments): 4 and 9
     for df, n_raw, n_elig in ((d1, 7, 4), (d2, 10, 9)):
         assert obs01_raw_counts(df)["n_raw"].sum() == n_raw
         assert obs03_filtered_counts(df)["n_eligible"].sum() == n_elig
@@ -241,7 +241,7 @@ def test_invariants_on_totals(d1, d2):
         assert (q4["n_redundant"] >= 0).all()
 
 
-# --------------------------------------------- oraculo independente (conjuntos Python)
+# --------------------------------------------- independent oracle (Python sets)
 def _exact_cell(lat, lon, g):
     g = Fraction(str(g))
     return (int((Fraction(str(lat)) + 90) // g), int((Fraction(str(lon)) + 180) // g))
@@ -263,7 +263,7 @@ def test_matches_independent_set_oracle_on_random_data(grid_deg):
             "confidence_class": rng.choice(["l", "n", "h", "h", None]),
         })
     df = make_df(rows)
-    # oraculo: dicionarios e conjuntos (a celula calculada com Fractions, sem `cell_key`)
+    # oracle: dictionaries and sets (the cell computed with Fractions, without `cell_key`)
     elig = {}
     for r in rows:
         if r["type"] == 0 and r["confidence_class"] in ("n", "h"):
@@ -301,15 +301,15 @@ def test_eligibility_columns_are_required(d1):
         qa02_retention(d1.drop(columns=["type"]))
 
 
-# ----------------------------------------------- grelha, fronteiras e coordenadas invalidas
+# ----------------------------------------------- grid, boundaries and invalid coordinates
 def test_grid_deg_changes_the_cells_but_not_the_totals():
-    # 10.05 e 10.051 estao na mesma celula de 0.01 (ilat 10005); 10.06 e outra celula
+    # 10.05 and 10.051 are in the same 0.01 cell (ilat 10005); 10.06 is another cell
     df = make_df([{"latitude": 10.05, "longitude": 20.05}, {"latitude": 10.051, "longitude": 20.054},
                   {"latitude": 10.06, "longitude": 20.05}])
     coarse = obs01_raw_counts(df, grid_deg=0.1)
     fine = obs01_raw_counts(df, grid_deg=0.01)
     assert coarse["n_raw"].tolist() == [3]
-    assert fine["n_raw"].tolist() == [2, 1]                  # ordenado por cell: 10.05 antes de 10.06
+    assert fine["n_raw"].tolist() == [2, 1]                  # sorted by cell: 10.05 before 10.06
     assert fine["n_raw"].sum() == 3
     assert set(fine["cell"]) == set(cell_key([10.05, 10.06], [20.05, 20.05], 0.01))
     assert fine["cell"].is_monotonic_increasing
@@ -321,13 +321,13 @@ def test_default_grid_is_one_tenth_of_a_degree():
 
 
 def test_cell_boundary_belongs_to_the_upper_cell():
-    """10.1 e a fronteira entre as celulas 0.1 de 10.05 e de 10.15: o limite inferior pertence a de cima;
-    9.99 e 10.0 ficam em celulas distintas e 10.0 + 10.0999 na mesma."""
+    """10.1 is the boundary between the 0.1 cells of 10.05 and 10.15: the lower bound belongs to the upper one;
+    9.99 and 10.0 are in distinct cells and 10.0 + 10.0999 in the same one."""
     df = make_df([{"latitude": 10.0999, "longitude": 20.05}, {"latitude": 10.1, "longitude": 20.05},
                   {"latitude": 10.0, "longitude": 20.05}, {"latitude": 9.99, "longitude": 20.05}])
     out = obs01_raw_counts(df, grid_deg=0.1)
     by_cell = dict(zip(out["cell"], out["n_raw"]))
-    assert by_cell == {int(cell_key([10.0], [20.05])[0]): 2,       # 10.0 e 10.0999
+    assert by_cell == {int(cell_key([10.0], [20.05])[0]): 2,       # 10.0 and 10.0999
                        int(cell_key([10.1], [20.05])[0]): 1,       # 10.1
                        int(cell_key([9.99], [20.05])[0]): 1}       # 9.99
 

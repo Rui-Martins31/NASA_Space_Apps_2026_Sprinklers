@@ -2,7 +2,7 @@
 
 Templates for turning interview answers into documentation someone else can build from.
 
-> **Functional requirements** are what the system **does** — behaviours a user could watch happen.
+> **Functional requirements** are what the system **does** — behaviors a user could watch happen.
 > *"The planner shall filter the schedule by date."*
 >
 > **Non-functional requirements** are how well it does it, and what it's made of — qualities and
@@ -15,7 +15,7 @@ Templates for turning interview answers into documentation someone else can buil
 
 | # | File | Purpose |
 |---|------|---------|
-| 1 | [functional-requirements-template.md](./functional-requirements-template.md) | What the system does. `FR-<AREA>-<n>`, MoSCoW priority, one behaviour per row. |
+| 1 | [functional-requirements-template.md](./functional-requirements-template.md) | What the system does. `FR-<AREA>-<n>`, MoSCoW priority, one behavior per row. |
 | 2 | [non-functional-requirements-template.md](./non-functional-requirements-template.md) | How well/fast/safely, and built with what. `NFR-<AREA>-<n>`, with a Note column recording what's deliberately relaxed. |
 | 3 | [docs-bootstrap.md](./docs-bootstrap.md) | The doc set to start from when the project has **no docs at all**. Four files earn day one; the rest wait. |
 

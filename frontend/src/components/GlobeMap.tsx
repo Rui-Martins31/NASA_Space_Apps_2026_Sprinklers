@@ -10,7 +10,7 @@ import { FLAME_VARIANTS, flameState } from '../lib/flames'
 // Free dark basemap (CARTO Dark Matter, OpenStreetMap data, attribution shown on the map).
 const STYLE_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
 
-// Keep the area centred in the free space between the left panel and the results panel.
+// Keep the area centered in the free space between the left panel and the results panel.
 const areaOffset = (): [number, number] => (useApp.getState().view ? [-90, 0] : [190, 0])
 // Tilt the camera when looking at an area, so the relief is visible.
 const areaPitch = () => (useApp.getState().terrain3d ? 55 : 0)
@@ -180,7 +180,7 @@ export default function GlobeMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [radiusKm])
 
-  // 4. Re-centre when the results panel opens or closes
+  // 4. Re-center when the results panel opens or closes
   useEffect(() => {
     const map = mapRef.current
     const p = useApp.getState().place

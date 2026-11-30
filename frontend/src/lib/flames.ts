@@ -1,6 +1,6 @@
 // Animated flame icons drawn on a canvas, used for hotspots when zoomed in.
 // There are FLAME_VARIANTS images, each flickering with a different timing,
-// and every hotspot uses one of them, so neighbouring flames never move in sync.
+// and every hotspot uses one of them, so neighboring flames never move in sync.
 import type * as maplibregl from 'maplibre-gl'
 
 export const FLAME_VARIANTS = 4

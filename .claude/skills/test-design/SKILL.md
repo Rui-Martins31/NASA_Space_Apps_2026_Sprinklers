@@ -7,7 +7,7 @@ trigger: /test-design
 # /test-design
 
 This is the part of the process that bends least. Everything else — architecture, naming, how a
-fan-out organises itself — is negotiable. Test discipline is not.
+fan-out organizes itself — is negotiable. Test discipline is not.
 
 A test suite exists to tell you something you don't already know. Most of the ways tests fail are
 ways of quietly telling you nothing.
@@ -27,7 +27,7 @@ How to actually check it:
   wrong reason is telling you nothing.
 - Restore the fix (`git stash pop`), run it again, confirm green.
 
-A real case worth internalising: an agent reverted its own fix specifically to confirm the test
+A real case worth internalizing: an agent reverted its own fix specifically to confirm the test
 failed as predicted, then re-applied it. That is the standard, not paranoia.
 
 The subtle version of this failure: you *replace* an existing test. If a test used to assert
@@ -177,7 +177,7 @@ bending the test.
 Portable shape — the specific libraries are an example, not the law:
 
 - **Layer the tests.** Router / service / repository (or equivalent) tested separately, so a
-  failure localises. An integration test that's the only coverage tells you *something* broke.
+  failure localizes. An integration test that's the only coverage tells you *something* broke.
 - **Use a fake or in-memory stand-in** when a test doesn't need the real database. Keep a real
   one for the tests that are actually about persistence.
 - **Shared factories and helpers** so tests build real fixtures instead of duplicating setup.

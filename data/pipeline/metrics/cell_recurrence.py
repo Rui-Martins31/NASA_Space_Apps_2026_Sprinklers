@@ -1,13 +1,13 @@
-"""Metricas espaciais do Lote 5 sobre celulas ativas: ESP-02, ESP-03 e ESP-06.
+"""Batch 5 spatial metrics over active cells: ESP-02, ESP-03 and ESP-06.
 
-Entrada comum: `build_cell_year`, derivada de `cell_days` (saida de `eligible_cell_days` do L1,
-chave `cell`; `country` ja nao e chave). `build_cell_year` e a tabela POR CELULA (esparsa: so
-celulas-ano com detecao). ESP-02/03/06 sao estatisticas de POPULACAO sobre todas as celulas
-recebidas: o resultado e uma linha por (serie, ano) ou por serie, e leva `cell = GLOBAL_CELL`
-(-1) fixo, como as restantes tabelas globais do pipeline (assim todas as tabelas partilham a
-coluna de chave `cell` e o backend filtra `cell = -1`). Quem chama (o notebook) escolhe o
-conjunto de celulas. Por celula ha `esp06_cell_years_active`.
-Funcoes puras sobre DataFrames, sem I/O. Especificacao: spec/metodologia_metricas.md (7E, 7F).
+Shared input: `build_cell_year`, derived from `cell_days` (output of L1's `eligible_cell_days`,
+key `cell`; `country` is no longer a key). `build_cell_year` is the PER-CELL table (sparse: only
+cell-years with a detection). ESP-02/03/06 are POPULATION statistics over all the cells
+received: the result is one row per (series, year) or per series, and carries a fixed
+`cell = GLOBAL_CELL` (-1), like the pipeline's other global tables (that way every table shares the
+key column `cell` and the backend filters `cell = -1`). The caller (the notebook) chooses the
+set of cells. Per cell there is `esp06_cell_years_active`.
+Pure functions over DataFrames, no I/O. Specification: spec/metodologia_metricas.md (7E, 7F).
 """
 from __future__ import annotations
 
@@ -21,24 +21,24 @@ _CELL_YEAR_KEY = ["cell", "series", "year"]
 
 
 def build_cell_year(cell_days: pd.DataFrame) -> pd.DataFrame:
-    """Dias distintos com detecao de cada celula, por serie e ano (tabela por celula, esparsa).
+    """Distinct days with a detection for each cell, per series and year (per-cell table, sparse).
 
-    `combined` e a uniao por (data, celula) entre sensores; satelites do mesmo sensor contam uma
-    vez. Series sem linhas nao aparecem. Colunas: cell, series, year, n_days (int64 salvo series),
-    ordenada por (cell, series, year). Levanta ValueError se faltarem colunas, houver valores em
-    falta em date/cell, `cell` negativo (GLOBAL_CELL nao e uma celula) ou um instrumento diferente
-    de MODIS/VIIRS."""
+    `combined` is the union by (date, cell) across sensors; satellites of the same sensor count
+    once. Series with no rows do not appear. Columns: cell, series, year, n_days (int64 except series),
+    sorted by (cell, series, year). Raises ValueError if columns are missing, there are missing
+    values in date/cell, a negative `cell` (GLOBAL_CELL is not a cell) or an instrument other
+    than MODIS/VIIRS."""
     require_columns(cell_days, ["date", "cell", "instrument"])
     for col in ("date", "cell"):
         if cell_days[col].isna().any():
-            raise ValueError(f"valores em falta em {col!r}")
+            raise ValueError(f"missing values in {col!r}")
     work = pd.DataFrame({
         "date": pd.to_datetime(cell_days["date"]).dt.normalize().to_numpy(),
         "cell": cell_days["cell"].astype("int64").to_numpy(),
         "instrument": cell_days["instrument"].astype(object).to_numpy(),
     })
     if (work["cell"] < 0).any():
-        raise ValueError("cell negativo em cell_days (GLOBAL_CELL nao e uma celula)")
+        raise ValueError("negative cell in cell_days (GLOBAL_CELL is not a cell)")
     parts = []
     for series, sub in as_series_views(work).items():
         days = sub.drop_duplicates(["cell", "date"])
@@ -74,7 +74,7 @@ _ESP06_CELL_DTYPES = {"cell": "int64", "series": "object", "n_years_active": "in
 def _require_no_na(df: pd.DataFrame, columns) -> None:
     for col in columns:
         if df[col].isna().any():
-            raise ValueError(f"valores em falta em {col!r}")
+            raise ValueError(f"missing values in {col!r}")
 
 
 def _empty(dtypes: dict) -> pd.DataFrame:
@@ -82,8 +82,8 @@ def _empty(dtypes: dict) -> pd.DataFrame:
 
 
 def _clean_cell_year(cell_year: pd.DataFrame) -> pd.DataFrame:
-    """Valida e normaliza os dtypes de cell-year. ValueError se faltarem colunas, houver valores em
-    falta, n_days <= 0, cell negativo ou chaves (cell, series, year) repetidas."""
+    """Validate and normalize the cell-year dtypes. ValueError if columns are missing, there are missing
+    values, n_days <= 0, a negative cell or repeated (cell, series, year) keys."""
     require_columns(cell_year, CELL_YEAR_COLUMNS)
     _require_no_na(cell_year, CELL_YEAR_COLUMNS)
     work = pd.DataFrame({
@@ -93,23 +93,23 @@ def _clean_cell_year(cell_year: pd.DataFrame) -> pd.DataFrame:
         "n_days": cell_year["n_days"].astype("int64").to_numpy(),
     })
     if (work["n_days"] <= 0).any():
-        raise ValueError("n_days tem de ser >= 1 em todas as linhas de cell_year")
+        raise ValueError("n_days must be >= 1 in every row of cell_year")
     if (work["cell"] < 0).any():
-        raise ValueError("cell negativo em cell_year (GLOBAL_CELL nao e uma celula)")
+        raise ValueError("negative cell in cell_year (GLOBAL_CELL is not a cell)")
     if work.duplicated(_CELL_YEAR_KEY).any():
-        raise ValueError("chaves (cell, series, year) duplicadas em cell_year")
+        raise ValueError("duplicate (cell, series, year) keys in cell_year")
     return work
 
 
 def _global_first(out: pd.DataFrame) -> pd.DataFrame:
-    """Acrescenta a coluna `cell = GLOBAL_CELL` (primeira) a uma estatistica de populacao."""
+    """Add the `cell = GLOBAL_CELL` column (first) to a population statistic."""
     out.insert(0, "cell", np.full(len(out), GLOBAL_CELL, dtype="int64"))
     return out
 
 
 def esp02_active_cells(cell_year: pd.DataFrame) -> pd.DataFrame:
-    """ESP-02: celulas ativas (distintas, com n_days >= 1) por serie e ano, sobre TODAS as celulas
-    de `cell_year`. Linha global: `cell = GLOBAL_CELL`. Soma-se entre fatias disjuntas de celulas."""
+    """ESP-02: active cells (distinct, with n_days >= 1) per series and year, over ALL the cells
+    of `cell_year`. Global row: `cell = GLOBAL_CELL`. It can be summed across disjoint slices of cells."""
     work = _clean_cell_year(cell_year)
     if work.empty:
         return _empty(_ESP02_DTYPES)
@@ -120,11 +120,11 @@ def esp02_active_cells(cell_year: pd.DataFrame) -> pd.DataFrame:
 
 
 def esp03_recurrence(cell_year: pd.DataFrame) -> pd.DataFrame:
-    """ESP-03: recorrencia (dias com detecao por celula ativa) por serie e ano, sobre TODAS as celulas
-    de `cell_year` (`cell = GLOBAL_CELL`). Estatisticas de n_days sobre as celulas ativas; p90 =
-    percentil linear; baldes 1, 2-5, 6-15, >=16 dias. Os baldes e n_active_cells somam entre fatias
-    disjuntas de celulas; media, mediana e p90 nao (so se calculam com todas as celulas juntas).
-    O ciclo e por (serie, ano): no maximo 3 series x anos, nunca por celula."""
+    """ESP-03: recurrence (days with a detection per active cell) per series and year, over ALL the cells
+    of `cell_year` (`cell = GLOBAL_CELL`). Statistics of n_days over the active cells; p90 =
+    linear percentile; buckets 1, 2-5, 6-15, >=16 days. The buckets and n_active_cells add up across
+    disjoint slices of cells; mean, median and p90 do not (they can only be computed with all the cells together).
+    The loop is per (series, year): at most 3 series x years, never per cell."""
     work = _clean_cell_year(cell_year)
     if work.empty:
         return _empty(_ESP03_DTYPES)
@@ -140,7 +140,7 @@ def esp03_recurrence(cell_year: pd.DataFrame) -> pd.DataFrame:
 
 
 def _eligible_frame(work: pd.DataFrame, eligible_years: pd.DataFrame | None) -> pd.DataFrame:
-    """Anos validos (series, year): os fornecidos (validados) ou, se None, os presentes em `work`."""
+    """Valid years (series, year): the ones given (validated) or, if None, the ones present in `work`."""
     if eligible_years is None:
         return work[["series", "year"]].drop_duplicates()
     require_columns(eligible_years, ELIGIBLE_YEARS_COLUMNS)
@@ -150,17 +150,17 @@ def _eligible_frame(work: pd.DataFrame, eligible_years: pd.DataFrame | None) -> 
         "year": eligible_years["year"].astype("int64").to_numpy(),
     })
     if eligible.duplicated().any():
-        raise ValueError("chaves (series, year) duplicadas em eligible_years")
+        raise ValueError("duplicate (series, year) keys in eligible_years")
     return eligible
 
 
 def esp06_interannual(cell_year: pd.DataFrame, eligible_years: pd.DataFrame | None = None) -> pd.DataFrame:
-    """ESP-06: recorrencia interanual das celulas, por serie, sobre TODAS as celulas de `cell_year`
-    (`cell = GLOBAL_CELL`). `eligible_years` (series, year) = anos validos (global: nao depende da
-    celula); so esses entram (None = todos os presentes em cell_year). Por celula conta-se o nº de
-    anos elegiveis com detecao. Series com anos elegiveis mas sem celulas aparecem com n_cells = 0
-    (pct, media e max NA); series de cell_year sem ano elegivel, com n_years_analysed = 0.
-    ValueError em chaves repetidas ou valores em falta em eligible_years."""
+    """ESP-06: inter-annual recurrence of the cells, per series, over ALL the cells of `cell_year`
+    (`cell = GLOBAL_CELL`). `eligible_years` (series, year) = valid years (global: it does not depend on the
+    cell); only those are included (None = all the ones present in cell_year). Per cell, the number of
+    eligible years with a detection is counted. Series with eligible years but no cells appear with n_cells = 0
+    (pct, mean and max NA); series of cell_year with no eligible year, with n_years_analysed = 0.
+    ValueError on repeated keys or missing values in eligible_years."""
     work = _clean_cell_year(cell_year)
     eligible = _eligible_frame(work, eligible_years)
     gkeys = ["series"]
@@ -186,12 +186,12 @@ def esp06_interannual(cell_year: pd.DataFrame, eligible_years: pd.DataFrame | No
 
 
 def esp06_cell_years_active(cell_year: pd.DataFrame, eligible_years: pd.DataFrame | None = None) -> pd.DataFrame:
-    """ESP-06 por celula: anos validos com atividade de cada celula. Tabela ESPARSA com
-    cell, series, n_years_active, n_years_valid: `n_years_active` = anos de `eligible_years`
-    (series, year) em que a celula tem detecao (>= 1; celulas sem nenhum ano valido ativo nao
-    aparecem) e `n_years_valid` = nº de anos validos da serie (igual para todas as celulas da serie:
-    o conjunto de anos validos e global). `eligible_years=None` => os anos presentes em `cell_year`.
-    Mesmas validacoes que `esp06_interannual`. Ordenada por (cell, series)."""
+    """ESP-06 per cell: valid years with activity for each cell. SPARSE table with
+    cell, series, n_years_active, n_years_valid: `n_years_active` = years of `eligible_years`
+    (series, year) in which the cell has a detection (>= 1; cells with no active valid year do not
+    appear) and `n_years_valid` = number of valid years of the series (the same for every cell of the series:
+    the set of valid years is global). `eligible_years=None` => the years present in `cell_year`.
+    Same validations as `esp06_interannual`. Sorted by (cell, series)."""
     work = _clean_cell_year(cell_year)
     eligible = _eligible_frame(work, eligible_years)
     if work.empty or eligible.empty:

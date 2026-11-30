@@ -164,7 +164,7 @@ length**.
 - Bullets that say "the service layer" when they could say `RunService.list()`.
 - Quietly omitting the thing you couldn't verify, so the change request looks complete.
 - Relaying a claim from the issue as established fact without checking it.
-- Docs left describing the old behaviour while the change request describes the new one.
+- Docs left describing the old behavior while the change request describes the new one.
 - Padding a trivial change with ceremony — or shipping a substantial one bare.
 
 ## Related
@@ -177,3 +177,4 @@ length**.
 - `/using-glab` — `glab mr create` on GitLab (or your tracker's create command), and passing this
   description without the shell eating it
 - `/delivery-loop` — where the change request sits in the end-to-end flow
+- `/english-only` — the description is in US English, like everything else in the repo

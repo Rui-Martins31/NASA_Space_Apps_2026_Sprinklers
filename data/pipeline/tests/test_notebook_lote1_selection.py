@@ -1,4 +1,4 @@
-"""Execute L1 notebook cells (por celula) with sensor/year selections, stale caches and the diagnostic."""
+"""Execute L1 notebook cells (per cell) with sensor/year selections, stale caches and the diagnostic."""
 
 import ast
 import contextlib
@@ -23,7 +23,7 @@ CELL_COLUMNS = {"cell", "ilat", "ilon", "lat", "lon", "lat_band"}
 
 
 def cells():
-    """(repo, {tag: codigo}) com as celulas de codigo etiquetadas por `# cell: <tag>`."""
+    """(repo, {tag: code}) with the code cells tagged by `# cell: <tag>`."""
     repo = Path(__file__).resolve().parents[3]
     notebook = json.loads((repo / "data/pipeline/notebooks/02_metrics_lote1.ipynb").read_text(encoding="utf-8"))
     sources = {}
@@ -32,7 +32,7 @@ def cells():
             continue
         source = "".join(cell["source"])
         ast.parse(source)
-        assert cell["outputs"] == [] and cell["execution_count"] is None      # notebook limpo
+        assert cell["outputs"] == [] and cell["execution_count"] is None      # clean notebook
         if source.startswith("# cell: "):
             sources[source.splitlines()[0][len("# cell: "):]] = source
     return repo, sources
@@ -114,7 +114,7 @@ def test_default_selection_excludes_snpp_and_old_partials(tmp_path):
     assert set(namespace["log"].sensor) == {"modis", "viirs-jpss1"}
     assert set(sink.read("l1_obs01_raw_counts").satellite) == {"Terra", "N20"}
 
-    # _runs e a ULTIMA coisa a ser escrita: quando e chamada ja existem as 12 tabelas, e ele ainda nao
+    # _runs is the LAST thing written: when it is called the 12 tables already exist, and it does not yet
     assert len(seen) == 1 and CORE_TABLES <= seen[0] and "_runs" not in seen[0]
     runs = sink.read("_runs")
     assert runs.lote.tolist() == ["lote1"] and runs.grid_deg.tolist() == [0.01]
@@ -122,7 +122,7 @@ def test_default_selection_excludes_snpp_and_old_partials(tmp_path):
     params = json.loads(runs.params.iloc[0])
     assert params["grid_deg"] == 0.01 and params["stats_grid_deg"] == 0.01
     assert params["min_active_years"] == 5 and params["series_published"] == ["modis", "viirs", "combined"]
-    assert {n for n in sink.names() if n.startswith("l1_")} == CORE_TABLES       # sem tabelas stats com a mesma grelha
+    assert {n for n in sink.names() if n.startswith("l1_")} == CORE_TABLES       # no stats tables with the same grid
 
     modis_cell, viirs_cell = cell_of(0.0, 0.0), cell_of(1.0, 0.0)
     daily = sink.read("l1_cal_daily")
@@ -139,7 +139,7 @@ def test_default_selection_excludes_snpp_and_old_partials(tmp_path):
     assert list(validity.columns) == ["series", "year", "month", "partial", "n_unknown_days"]
     pd.testing.assert_frame_equal(sink.read("l1_meta_year_validity").sort_values(["series", "year"]).reset_index(drop=True),
                                   year_validity(validity), check_dtype=False)
-    for _, group in monthly.groupby("series"):                           # ordenada por (ilat, ilon) em cada particao
+    for _, group in monthly.groupby("series"):                           # sorted by (ilat, ilon) in each partition
         pairs = list(zip(group.ilat, group.ilon))
         assert pairs == sorted(pairs)
 
@@ -183,7 +183,7 @@ def test_series_published_filters_monthly_and_annual_only(tmp_path):
     assert set(sink.read("l1_cal_monthly").series) == {"combined"}
     assert set(sink.read("l1_cal_annual").series) == {"combined"}
     assert set(sink.read("l1_meta_month_validity").series) == {"combined", "modis", "viirs"}
-    assert sink.read("l1_cal_daily").in_viirs.any()                   # os sinalizadores diarios nao se filtram
+    assert sink.read("l1_cal_daily").in_viirs.any()                   # the daily flags are not filtered
 
 
 def test_reuse_checks_source_metadata_and_missing_outputs(tmp_path):
@@ -197,14 +197,14 @@ def test_reuse_checks_source_metadata_and_missing_outputs(tmp_path):
     original_time, year_time = part.stat().st_mtime_ns, year_part.stat().st_mtime_ns
     run_selected(namespace, source)
     assert part.stat().st_mtime_ns == original_time
-    assert year_part.stat().st_mtime_ns == year_time                  # o ano do calendario tambem e reutilizado
+    assert year_part.stat().st_mtime_ns == year_time                  # the calendar year is also reused
     frame = pd.read_parquet(processed / "modis_2018.parquet")
     frame.loc[1] = frame.iloc[0]
     frame.to_parquet(processed / "modis_2018.parquet", index=False)
     run_selected(namespace, source)
     assert sink.read("l1_obs01_raw_counts").n_raw.sum() == 2
-    assert sink.read("l1_qa03_cellday_grouped").n_grouped.sum() == 1   # duas deteccoes na mesma celula-dia
-    assert year_part.stat().st_mtime_ns != year_time                  # fonte mudou: o ano foi recalculado
+    assert sink.read("l1_qa03_cellday_grouped").n_grouped.sum() == 1   # two detections on the same cell-day
+    assert year_part.stat().st_mtime_ns != year_time                  # the source changed: the year was recomputed
     part.unlink()
     run_selected(namespace, source)
     assert part.exists()
@@ -215,7 +215,7 @@ def test_reuse_checks_source_metadata_and_missing_outputs(tmp_path):
     year_part.unlink()
     run_selected(namespace, source)
     assert year_part.exists()
-    assert sink.read("l1_cal_monthly").cell_days.sum() == 2           # combined e modis: 1 + 1
+    assert sink.read("l1_cal_monthly").cell_days.sum() == 2           # combined and modis: 1 + 1
 
 
 def test_changing_the_grid_invalidates_the_caches(tmp_path):
@@ -238,7 +238,7 @@ def test_invalid_coordinates_and_dates_are_excluded_and_counted(tmp_path):
     extra = pd.concat([frame] * 4, ignore_index=True)
     extra.loc[1, "latitude"] = np.nan
     extra.loc[2, "longitude"] = 500.0
-    extra.loc[3, ["latitude", "acq_date"]] = [np.nan, "2018-99-99"]       # data E coordenada invalidas: conta 1 vez
+    extra.loc[3, ["latitude", "acq_date"]] = [np.nan, "2018-99-99"]       # invalid date AND coordinate: counts once
     extra.to_parquet(processed / "modis_2018.parquet", index=False)
     start(namespace, source)
     namespace.update(SENSORS={"modis"}, YEARS={2018})
@@ -281,14 +281,14 @@ def test_dates_outside_the_file_year_fail_clearly(tmp_path):
     frame.to_parquet(processed / "modis_2018.parquet", index=False)
     start(namespace, source)
     namespace.update(SENSORS={"modis"}, YEARS={2018})
-    with pytest.raises(ValueError, match="fora do ano"):
+    with pytest.raises(ValueError, match="outside the file's year"):
         run_selected(namespace, source)
-    assert not (metrics / "_runs").exists()                               # nada ficou registado
+    assert not (metrics / "_runs").exists()                               # nothing was recorded
 
 
-# ------------------------------------------------------------------------------ diagnostico
+# ------------------------------------------------------------------------------ diagnostic
 def full_year_rows(year, latitude, countries=("Portugal",)):
-    """Uma deteccao por dia do ano na mesma celula (cobertura global completa: sem dias desconhecidos)."""
+    """One detection per day of the year in the same cell (complete global coverage: no unknown days)."""
     days = pd.date_range(f"{year}-01-01", f"{year}-12-31").strftime("%Y-%m-%d")
     rows = [(country, day) for day in days for country in countries]
     return pd.DataFrame(dict(country=[r[0] for r in rows], instrument="MODIS", satellite="Terra",
@@ -303,13 +303,13 @@ def test_diagnostic_is_off_by_default(tmp_path):
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         exec(source["diagnostic"], namespace)
-    assert namespace["diag"] == {} and "desligado" in out.getvalue()
+    assert namespace["diag"] == {} and "turned off" in out.getvalue()
     assert not list((metrics / "_partial_lote1").glob("modis_*"))
 
 
 def test_diagnostic_reports_volume_active_cells_and_country_overlap(tmp_path):
     repo, source, processed, metrics, namespace = prepare(tmp_path)
-    # 2018: duas celulas (lat 0.0 em dois paises, lat 3.0 so em um), um registo por dia do ano
+    # 2018: two cells (lat 0.0 in two countries, lat 3.0 in only one), one record per day of the year
     rows = pd.concat([full_year_rows(2018, 0.0, ("Portugal", "Spain")), full_year_rows(2018, 3.0)], ignore_index=True)
     rows.to_parquet(processed / "modis_2018.parquet", index=False)
     namespace.update(RUN_DIAGNOSTIC=True, DIAG_YEAR=2018, SENSORS={"modis"})
@@ -319,16 +319,16 @@ def test_diagnostic_reports_volume_active_cells_and_country_overlap(tmp_path):
         exec(source["diagnostic"], namespace)
     diag = namespace["diag"]
     assert diag["year"] == 2018 and diag["active_cells"] == 2
-    assert diag["monthly_rows"] == 2 * 12 * 2                              # 2 celulas x 12 meses x (modis, combined)
-    assert diag["cells_pass_1_valid_year"] == 2                            # todos os meses validos (sem dias desconhecidos)
-    assert diag["n_years"] == 2                                            # 2018 e 2020 nas fontes escolhidas
+    assert diag["monthly_rows"] == 2 * 12 * 2                              # 2 cells x 12 months x (modis, combined)
+    assert diag["cells_pass_1_valid_year"] == 2                            # all months valid (no unknown days)
+    assert diag["n_years"] == 2                                            # 2018 and 2020 in the chosen sources
     assert diag["mb_cal_daily"] > 0 and diag["mb_cal_monthly"] > 0
     assert diag["est_gb"] == pytest.approx((diag["mb_cal_daily"] + diag["mb_cal_monthly"]) * 2 / 1000)
-    assert diag["detections_in_several_countries"] == 365                  # lat 0.0: cada dia em 2 paises
-    assert diag["distinct_detections"] == 365 * 2                          # (cell, data, lat, lon): 365 + 365
+    assert diag["detections_in_several_countries"] == 365                  # lat 0.0: each day in 2 countries
+    assert diag["distinct_detections"] == 365 * 2                          # (cell, date, lat, lon): 365 + 365
     text = out.getvalue()
-    assert "GB" in text and "CABE" in text and "mais de um country" in text
-    assert not (metrics / "_diag").exists()                                # limpa os ficheiros temporarios
+    assert "GB" in text and "FIT" in text and "more than one country" in text
+    assert not (metrics / "_diag").exists()                                # cleans up the temporary files
     assert not (metrics / "_runs").exists() and not any(n.startswith("l1_") for n in ParquetSink(metrics).names())
 
 
@@ -340,7 +340,7 @@ def test_diagnostic_compares_with_the_budget_and_stats_grid(tmp_path):
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         exec(source["diagnostic"], namespace)
-    assert "NAO CABE" in out.getvalue()
+    assert "DOES NOT FIT" in out.getvalue()
     assert namespace["diag"]["mb_stats_monthly"] > 0 and "0.1" in out.getvalue()
 
 

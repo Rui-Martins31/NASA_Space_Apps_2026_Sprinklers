@@ -1,13 +1,13 @@
-"""Metricas de contagem do Lote 1: OBS-01, OBS-02, OBS-03, QA-02, QA-03, QA-04.
+"""Batch 1 count metrics: OBS-01, OBS-02, OBS-03, QA-02, QA-03, QA-04.
 
-Funcoes puras: DataFrame no esquema de processed/ -> tabela "tidy" ordenada pelas chaves.
-Convencoes em spec/metodologia_metricas.md (elegivel, grelha, divisao por zero => NA).
-A unidade geografica e a celula (`cell`, int64 = `common.cell_key(lat, lon, grid_deg)`), nao o pais.
-Linhas com acq_date invalida (ver count_invalid_dates) ou coordenadas invalidas (ver
-count_invalid_coords) ficam fora de TODAS as tabelas: a soma de OBS-01 e igual ao numero de
-linhas menos as que tem data ou coordenadas invalidas. Uma deteccao que aparece em ficheiros de
-paises diferentes na mesma celula e contada uma vez por linha, mas as celulas-dia de QA-03/QA-04
-nao dependem do pais (a mesma celula-dia vinda de dois paises conta 1).
+Pure functions: DataFrame in the processed/ schema -> "tidy" table sorted by the keys.
+Conventions in spec/metodologia_metricas.md (eligible, grid, division by zero => NA).
+The geographic unit is the cell (`cell`, int64 = `common.cell_key(lat, lon, grid_deg)`), not the country.
+Rows with an invalid acq_date (see count_invalid_dates) or invalid coordinates (see
+count_invalid_coords) are left out of ALL tables: the sum of OBS-01 equals the number of
+rows minus those with an invalid date or coordinates. A detection that appears in files of
+different countries in the same cell is counted once per row, but the cell-days of QA-03/QA-04
+do not depend on the country (the same cell-day coming from two countries counts 1).
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ KEY_INST = ["cell", "year", "instrument"]
 
 
 def _xy(df: pd.DataFrame):
-    """(latitude, longitude) como float64 (NA/texto => NaN), sem falhar com dtypes anulaveis."""
+    """(latitude, longitude) as float64 (NA/text => NaN), without failing on nullable dtypes."""
     lat = pd.to_numeric(df["latitude"], errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
     lon = pd.to_numeric(df["longitude"], errors="coerce").to_numpy(dtype="float64", na_value=np.nan)
     return lat, lon
@@ -31,9 +31,9 @@ def _xy(df: pd.DataFrame):
 
 def _prepare(df: pd.DataFrame, columns, with_eligible: bool = False,
              grid_deg: float = GRID_DEG) -> pd.DataFrame:
-    """Subconjunto das colunas pedidas, com year/month/date validos e `cell` (int64).
-    Linhas com data invalida ou coordenadas invalidas sao removidas (latitude/longitude
-    deixam de existir no resultado: so ficam em `cell`). `eligible` (bool) so se with_eligible."""
+    """Subset of the requested columns, with valid year/month/date and `cell` (int64).
+    Rows with an invalid date or invalid coordinates are removed (latitude/longitude
+    no longer exist in the result: they only remain as `cell`). `eligible` (bool) only if with_eligible."""
     columns = list(dict.fromkeys(list(columns) + ["latitude", "longitude"]))
     require_columns(df, columns + (["type", "confidence_class"] if with_eligible else []))
     work = df[columns].copy()
@@ -56,19 +56,19 @@ def _prepare(df: pd.DataFrame, columns, with_eligible: bool = False,
 
 
 def count_invalid_dates(df: pd.DataFrame) -> int:
-    """Linhas cuja acq_date nao e uma data real YYYY-MM-DD (ficam fora das metricas)."""
+    """Rows whose acq_date is not a real YYYY-MM-DD date (left out of the metrics)."""
     require_columns(df, ["acq_date"])
     return int(parse_dates(df["acq_date"]).isna().sum())
 
 
 def count_invalid_coords(df: pd.DataFrame) -> int:
-    """Linhas com coordenadas nao finitas ou fora de intervalo (fora de todas as metricas)."""
+    """Rows with non-finite or out-of-range coordinates (left out of all the metrics)."""
     require_columns(df, ["latitude", "longitude"])
     return int((~valid_coords(*_xy(df))).sum())
 
 
 def _pct(num: pd.Series, den: pd.Series) -> pd.Series:
-    """100 * num / den; NA onde den == 0 (nunca 0 nem inf)."""
+    """100 * num / den; NA where den == 0 (never 0 or inf)."""
     return 100.0 * num / den.where(den != 0)
 
 
@@ -84,13 +84,13 @@ def _sorted(frame: pd.DataFrame, keys) -> pd.DataFrame:
 
 # --------------------------------------------------------------------------- OBS
 def obs01_raw_counts(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.DataFrame:
-    """OBS-01: deteccoes brutas (antes do filtro) por celula, ano, mes, instrumento e satelite."""
+    """OBS-01: raw detections (before the filter) per cell, year, month, instrument and satellite."""
     work = _prepare(df, ["instrument", "satellite", "acq_date"], grid_deg=grid_deg)
     return _sorted(_size(work, KEY_MONTH, "n_raw"), KEY_MONTH)
 
 
 def obs03_filtered_counts(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.DataFrame:
-    """OBS-03: deteccoes elegiveis, com os mesmos grupos de OBS-01 (0 onde nada passa o filtro)."""
+    """OBS-03: eligible detections, with the same groups as OBS-01 (0 where nothing passes the filter)."""
     work = _prepare(df, ["instrument", "satellite", "acq_date"], with_eligible=True, grid_deg=grid_deg)
     raw = _size(work, KEY_MONTH, "n_raw").drop(columns="n_raw")
     elig = _size(work[work["eligible"]], KEY_MONTH, "n_eligible")
@@ -100,7 +100,7 @@ def obs03_filtered_counts(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.Da
 
 
 def qa02_retention(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.DataFrame:
-    """QA-02: taxa de retencao do filtro = n_eligible / n_raw (em %), por grupo de OBS-01."""
+    """QA-02: filter retention rate = n_eligible / n_raw (in %), per OBS-01 group."""
     work = _prepare(df, ["instrument", "satellite", "acq_date"], with_eligible=True, grid_deg=grid_deg)
     raw = _size(work, KEY_MONTH, "n_raw")
     elig = _size(work[work["eligible"]], KEY_MONTH, "n_eligible")
@@ -111,8 +111,8 @@ def qa02_retention(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.DataFrame
 
 
 def obs02_confidence_dist(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.DataFrame:
-    """OBS-02: distribuicao por classe de confianca (todas as linhas, antes do filtro).
-    Classe ausente => 'unknown'. `pct` soma 100 por (celula, ano, instrumento)."""
+    """OBS-02: distribution by confidence class (all rows, before the filter).
+    Missing class => 'unknown'. `pct` sums to 100 per (cell, year, instrument)."""
     require_columns(df, ["confidence_class"])
     work = _prepare(df, ["instrument", "acq_date", "confidence_class"], grid_deg=grid_deg)
     work["confidence_class"] = work["confidence_class"].astype("string").fillna("unknown")
@@ -125,8 +125,8 @@ def obs02_confidence_dist(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.Da
 
 # ---------------------------------------------------------------------------- QA
 def _eligible_cell_days(df: pd.DataFrame, grid_deg: float):
-    """(linhas elegiveis com data e coordenadas validas, com `cell`), e a tabela dessas
-    linhas deduplicada por (celula, ano, instrumento, satelite, dia)."""
+    """(eligible rows with a valid date and coordinates, with `cell`), and the table of those
+    rows deduplicated by (cell, year, instrument, satellite, day)."""
     work = _prepare(df, ["instrument", "satellite", "acq_date"], with_eligible=True, grid_deg=grid_deg)
     work = work[work["eligible"]].reset_index(drop=True)
     dedup = work.drop_duplicates(KEY_SAT + ["date"])
@@ -134,9 +134,9 @@ def _eligible_cell_days(df: pd.DataFrame, grid_deg: float):
 
 
 def qa03_cellday_grouped(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.DataFrame:
-    """QA-03: por satelite, quantos pontos elegiveis repetem uma celula-dia ja observada
-    pelo mesmo satelite. n_grouped = n_eligible - n_cell_days (pares distintos celula-dia).
-    n_eligible conta so elegiveis com data e coordenadas validas."""
+    """QA-03: per satellite, how many eligible points repeat a cell-day already observed
+    by the same satellite. n_grouped = n_eligible - n_cell_days (distinct cell-day pairs).
+    n_eligible only counts eligible rows with a valid date and coordinates."""
     work, dedup = _eligible_cell_days(df, grid_deg)
     n_elig = _size(work, KEY_SAT, "n_eligible")
     n_cd = _size(dedup, KEY_SAT, "n_cell_days")
@@ -146,8 +146,8 @@ def qa03_cellday_grouped(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.Dat
 
 
 def qa04_redundancy(df: pd.DataFrame, grid_deg: float = GRID_DEG) -> pd.DataFrame:
-    """QA-04: redundancia entre satelites do mesmo sensor = soma das celulas-dia unicas
-    de cada satelite menos a uniao (nunca mistura MODIS com VIIRS)."""
+    """QA-04: redundancy between satellites of the same sensor = sum of the unique cell-days
+    of each satellite minus the union (never mixes MODIS with VIIRS)."""
     _, dedup = _eligible_cell_days(df, grid_deg)
     total = _size(dedup, KEY_INST, "sum_cell_days_by_satellite")
     union = _size(dedup.drop_duplicates(KEY_INST + ["date"]), KEY_INST, "n_cell_days_union")

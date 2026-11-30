@@ -1,10 +1,10 @@
-"""Metricas de distribuicao historica do Lote 4: HIS-01, HIS-02, HIS-05, HIS-06, HIS-09.
+"""Batch 4 historical distribution metrics: HIS-01, HIS-02, HIS-05, HIS-06, HIS-09.
 
-Funcoes puras sobre o esquema de `l1_cal_monthly`; a referencia vem de `history_pool`
-(spec/metodologia_metricas.md, 7B e 7D):
-- HIS-01/02/09: referencia FIXA (pool inteiro de [ref_start, ref_end]);
-- HIS-05/06: referencia sem o ano avaliado (leave-one-out);
-- abaixo de `min_ref_years` as estatisticas sao NA; desvio-padrao amostral (ddof=1).
+Pure functions over the `l1_cal_monthly` schema; the reference comes from `history_pool`
+(spec/metodologia_metricas.md, 7B and 7D):
+- HIS-01/02/09: FIXED reference (whole pool of [ref_start, ref_end]);
+- HIS-05/06: reference without the evaluated year (leave-one-out);
+- below `min_ref_years` the statistics are NA; sample standard deviation (ddof=1).
 """
 from __future__ import annotations
 
@@ -28,15 +28,15 @@ _SORT_LOO = ["cell", "series", "year", "month"]
 
 
 def _finish(table: pd.DataFrame, columns, sort_cols) -> pd.DataFrame:
-    """Seleciona colunas, ordena pela chave e repoe o indice."""
+    """Select columns, sort by the key and reset the index."""
     return table[columns].sort_values(sort_cols).reset_index(drop=True)
 
 
 def his01_hist_median(monthly: pd.DataFrame, ref_start=None, ref_end=None,
                       min_ref_years: int = MIN_REF_YEARS,
                       max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """HIS-01: mediana historica de cell_days por (cell, series, month), referencia fixa.
-    NA se n_ref_years < min_ref_years."""
+    """HIS-01: historical median of cell_days per (cell, series, month), fixed reference.
+    NA if n_ref_years < min_ref_years."""
     ref = reference_fixed(monthly, ref_start, ref_end, min_ref_years, max_unknown_days)
     ref = ref.rename(columns={"ref_median": "median_cell_days"})
     return _finish(ref, HIS01_COLUMNS, _SORT_FIXED)
@@ -45,8 +45,8 @@ def his01_hist_median(monthly: pd.DataFrame, ref_start=None, ref_end=None,
 def his02_hist_band(monthly: pd.DataFrame, ref_start=None, ref_end=None,
                     min_ref_years: int = MIN_REF_YEARS,
                     max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """HIS-02: faixa historica (p10, p90 lineares) por (cell, series, month), referencia fixa.
-    NA se n_ref_years < min_ref_years."""
+    """HIS-02: historical range (linear p10, p90) per (cell, series, month), fixed reference.
+    NA if n_ref_years < min_ref_years."""
     ref = reference_fixed(monthly, ref_start, ref_end, min_ref_years, max_unknown_days)
     ref = ref.rename(columns={"ref_p10": "p10", "ref_p90": "p90"})
     return _finish(ref, HIS02_COLUMNS, _SORT_FIXED)
@@ -55,8 +55,8 @@ def his02_hist_band(monthly: pd.DataFrame, ref_start=None, ref_end=None,
 def his05_zscore(monthly: pd.DataFrame, ref_start=None, ref_end=None,
                  min_ref_years: int = MIN_REF_YEARS,
                  max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """HIS-05: z-score mensal (cell_days - ref_mean)/ref_std com a referencia sem o ano avaliado.
-    NA se o mes e invalido, a amostra e insuficiente ou ref_std == 0."""
+    """HIS-05: monthly z-score (cell_days - ref_mean)/ref_std with the reference without the evaluated year.
+    NA if the month is invalid, the sample is too small or ref_std == 0."""
     loo = reference_loo(monthly, ref_start, ref_end, min_ref_years, max_unknown_days)
     if loo.empty:
         return pd.DataFrame({c: pd.Series(dtype="object") for c in HIS05_COLUMNS})
@@ -71,8 +71,8 @@ def his05_zscore(monthly: pd.DataFrame, ref_start=None, ref_end=None,
 def his06_percentile(monthly: pd.DataFrame, ref_start=None, ref_end=None,
                      min_ref_years: int = MIN_REF_YEARS,
                      max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """HIS-06: percentil historico 100*(n_below + 0,5*n_equal)/n_ref_years, referencia sem o
-    ano avaliado. NA se o mes e invalido ou a amostra e insuficiente (n_below NA)."""
+    """HIS-06: historical percentile 100*(n_below + 0.5*n_equal)/n_ref_years, reference without the
+    evaluated year. NA if the month is invalid or the sample is too small (n_below NA)."""
     loo = reference_loo(monthly, ref_start, ref_end, min_ref_years, max_unknown_days)
     if loo.empty:
         return pd.DataFrame({c: pd.Series(dtype="object") for c in HIS06_COLUMNS})
@@ -88,9 +88,9 @@ def his06_percentile(monthly: pd.DataFrame, ref_start=None, ref_end=None,
 def his09_months_above(monthly: pd.DataFrame, ref_start=None, ref_end=None,
                        min_ref_years: int = MIN_REF_YEARS,
                        max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """HIS-09: por (cell, series, year), meses validos com cell_days > p90 (ESTRITO).
-    Referencia FIXA (HIS-02), mesmo que o ano avaliado esteja dentro da janela.
-    n_months_evaluated = meses validos com p90 definido; months_above = "3,4" (vazio se nenhum)."""
+    """HIS-09: per (cell, series, year), valid months with cell_days > p90 (STRICT).
+    FIXED reference (HIS-02), even if the evaluated year is inside the window.
+    n_months_evaluated = valid months with p90 defined; months_above = "3,4" (empty if none)."""
     band = his02_hist_band(monthly, ref_start, ref_end, min_ref_years, max_unknown_days)
     if monthly.empty:
         return pd.DataFrame({c: pd.Series(dtype="object") for c in HIS09_COLUMNS})
@@ -100,8 +100,8 @@ def his09_months_above(monthly: pd.DataFrame, ref_start=None, ref_end=None,
     evaluated = m["valid_month"].astype(bool) & m["p90"].notna()
     above = evaluated & (m["cell_days"].astype("float64") > m["p90"])
     keys = ["cell", "series", "year"]
-    # um grupo por (cell, series, year): contagens por soma; "3,4" so se constroi para os grupos com
-    # algum mes acima (join dos meses ja ordenados), sem ciclo por grupo sobre todas as linhas
+    # one group per (cell, series, year): counts by sum; "3,4" is only built for the groups with
+    # some month above (join of the already sorted months), without a per-group loop over all rows
     flags = m[keys].assign(_ev=evaluated.to_numpy(), _ab=above.to_numpy())
     out = flags.groupby(keys, sort=False, observed=True).agg(
         n_months_evaluated=("_ev", "sum"), n_months_above=("_ab", "sum")).reset_index()

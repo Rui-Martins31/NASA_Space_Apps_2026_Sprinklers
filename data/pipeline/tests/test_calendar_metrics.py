@@ -1,9 +1,9 @@
-"""Testes das metricas de calendario do Lote 1 por celula: CAL-01/02 (diaria), CAL-03 (mensal), CAL-04 (anual).
+"""Tests of the Batch 1 per-cell calendar metrics: CAL-01/02 (daily), CAL-03 (monthly), CAL-04 (annual).
 
-Celulas de 0.1 graus: A = (10.05, 20.05) e B = (10.15, 20.05) estao em celulas distintas.
-Valores esperados calculados a mao (ver comentarios em cada fixture). `densify_*` tem de reproduzir o
-`cal_monthly`/`cal_annual` DENSOS antigos (por pais): a referencia antiga esta reimplementada aqui
-(`old_cal_monthly`/`old_cal_annual`) com `country = str(cell)`.
+0.1-degree cells: A = (10.05, 20.05) and B = (10.15, 20.05) are in distinct cells.
+Expected values computed by hand (see the comments in each fixture). `densify_*` must reproduce the
+old DENSE `cal_monthly`/`cal_annual` (per country): the old reference is reimplemented here
+(`old_cal_monthly`/`old_cal_annual`) with `country = str(cell)`.
 """
 import random
 from fractions import Fraction
@@ -25,7 +25,7 @@ B = {"latitude": 10.15, "longitude": 20.05}
 V = {"instrument": "VIIRS", "satellite": "N20"}
 CA = int(cell_key([10.05], [20.05])[0])
 CB = int(cell_key([10.15], [20.05])[0])
-CZ = 7                      # celula sem atividade (so serve para testar zeros)
+CZ = 7                      # cell with no activity (only used to test zeros)
 T = pd.Timestamp
 
 
@@ -33,9 +33,9 @@ def recs(df):
     return [{c: (None if pd.isna(r[c]) else r[c]) for c in df.columns} for r in df.to_dict("records")]
 
 
-# ----------------------------------------------------------- referencia ANTIGA (por pais, densa)
+# ----------------------------------------------------------- OLD reference (per country, dense)
 def old_cal_monthly(daily, coverage, countries=None):
-    """Copia do cal_monthly antigo (`country`, `n_cells`); a referencia de equivalencia."""
+    """Copy of the old cal_monthly (`country`, `n_cells`); the equivalence reference."""
     cols = ["country", "year", "month", "series", "cell_days", "partial", "n_unknown_days"]
     if countries is None:
         countries = sorted(daily["country"].unique())
@@ -44,7 +44,7 @@ def old_cal_monthly(daily, coverage, countries=None):
     for series, (first, last, unknown) in _series_ranges(coverage).items():
         d = daily[daily["series"] == series]
         if len(d) and (d["date"].min() < first or d["date"].max() > last):
-            raise ValueError("fora do intervalo")
+            raise ValueError("outside the coverage range")
         months = pd.period_range(first, last, freq="M")
         if not countries:
             continue
@@ -78,7 +78,7 @@ def old_cal_annual(monthly):
 
 
 def old_daily_from_cell_days(cell_days):
-    """Esquema antigo (country=str(cell), n_cells por dia/serie) a partir das celulas-dia."""
+    """Old schema (country=str(cell), n_cells per day/series) from the cell-days."""
     parts = []
     inst = cell_days["instrument"].astype("string").str.upper()
     for series, sub in {"modis": cell_days[inst == "MODIS"], "viirs": cell_days[inst == "VIIRS"],
@@ -91,7 +91,7 @@ def old_daily_from_cell_days(cell_days):
 
 
 def old_to_cell(frame):
-    """Converte o `country` (= str(cell)) da referencia antiga em `cell` int64 e ordena como o novo."""
+    """Convert the old reference's `country` (= str(cell)) into int64 `cell` and sort like the new one."""
     out = frame.copy()
     out.insert(0, "cell", out.pop("country").astype("int64"))
     keys = [c for c in ("cell", "year", "month", "series") if c in out.columns]
@@ -102,13 +102,13 @@ def old_to_cell(frame):
 def test_eligible_cell_days_filters_and_dedups():
     df = make_df([
         {**A, "acq_date": "2020-01-30"},                                 # ok
-        {**A, "acq_date": "2020-01-30"},                                 # duplicada exata -> 1
-        {**A, "acq_date": "2020-01-30", "country": "Outro"},             # outro pais, mesma celula-dia -> 1
-        {**A, "acq_date": "2020-01-30", "satellite": "Aqua"},            # outro satelite -> linha propria
-        {**A, "acq_date": "2020-02-03", "confidence_class": "l"},        # nao elegivel
-        {**A, "acq_date": "2020-02-03", "type": 2},                      # nao elegivel
-        {"latitude": float("nan"), "longitude": 1.0, "acq_date": "2020-02-03"},   # coord invalida
-        {**A, "acq_date": "2020-02-31"},                                 # data invalida
+        {**A, "acq_date": "2020-01-30"},                                 # exact duplicate -> 1
+        {**A, "acq_date": "2020-01-30", "country": "Other"},             # another country, same cell-day -> 1
+        {**A, "acq_date": "2020-01-30", "satellite": "Aqua"},            # another satellite -> its own row
+        {**A, "acq_date": "2020-02-03", "confidence_class": "l"},        # not eligible
+        {**A, "acq_date": "2020-02-03", "type": 2},                      # not eligible
+        {"latitude": float("nan"), "longitude": 1.0, "acq_date": "2020-02-03"},   # invalid coordinate
+        {**A, "acq_date": "2020-02-31"},                                 # invalid date
     ])
     out = eligible_cell_days(df)
     assert list(out.columns) == ["date", "cell", "instrument", "satellite"]
@@ -121,7 +121,7 @@ def test_eligible_cell_days_grid_deg_and_empty():
     df = make_df([{"latitude": 10.05, "longitude": 20.05, "acq_date": "2020-01-30"},
                   {"latitude": 10.051, "longitude": 20.054, "acq_date": "2020-01-30"},
                   {"latitude": 10.06, "longitude": 20.05, "acq_date": "2020-01-30"}])
-    assert len(eligible_cell_days(df)) == 1                       # 0.1: tudo na mesma celula
+    assert len(eligible_cell_days(df)) == 1                       # 0.1: everything in the same cell
     fine = eligible_cell_days(df, grid_deg=0.01)
     assert fine["cell"].tolist() == sorted(cell_key([10.05, 10.06], [20.05, 20.05], 0.01).tolist())
     empty = eligible_cell_days(make_df([]))
@@ -129,9 +129,9 @@ def test_eligible_cell_days_grid_deg_and_empty():
 
 
 # --------------------------------------------------------------------- cal_daily
-# MODIS Terra A 01-30 ; MODIS Aqua A 01-30 (mesma celula-dia noutro satelite) ; MODIS Terra B 02-01
-# VIIRS A 02-01 ; VIIRS B 02-01 ; MODIS A 02-03 com confianca baixa (ignorada)
-# celula A: 01-30 so modis ; 02-01 so viirs        celula B: 02-01 modis E viirs
+# MODIS Terra A 01-30 ; MODIS Aqua A 01-30 (same cell-day on another satellite) ; MODIS Terra B 02-01
+# VIIRS A 02-01 ; VIIRS B 02-01 ; MODIS A 02-03 with low confidence (ignored)
+# cell A: 01-30 modis only ; 02-01 viirs only        cell B: 02-01 modis AND viirs
 @pytest.fixture
 def day_rows():
     return make_df([
@@ -151,7 +151,7 @@ def test_cal_daily_manual_flags(day_rows):
     assert recs(out) == [
         dict(cell=CA, date=T("2020-01-30"), in_modis=True, in_viirs=False),
         dict(cell=CA, date=T("2020-02-01"), in_modis=False, in_viirs=True),
-        dict(cell=CB, date=T("2020-02-01"), in_modis=True, in_viirs=True),     # uniao: 1 linha, nao 2
+        dict(cell=CB, date=T("2020-02-01"), in_modis=True, in_viirs=True),     # union: 1 row, not 2
     ]
 
 
@@ -177,7 +177,7 @@ def test_global_day_counts_uses_all_rows_with_valid_date(day_rows):
     assert list(out.columns) == ["instrument", "date", "n_rows_global"]
     assert [(r["instrument"], r["date"], r["n_rows_global"]) for r in recs(out)] == [
         ("MODIS", T("2020-01-30"), 2), ("MODIS", T("2020-02-01"), 1), ("MODIS", T("2020-02-03"), 1),
-        ("VIIRS", T("2020-02-01"), 2)]       # inclui a linha nao elegivel de 02-03
+        ("VIIRS", T("2020-02-01"), 2)]       # includes the non-eligible row of 02-03
 
 
 @pytest.fixture
@@ -202,10 +202,10 @@ def test_cal_coverage_sums_duplicate_days_from_several_files(day_counts):
     assert cal_coverage(twice).iloc[0]["n_rows_global"] == 10
 
 
-# ------------------------------------------------- validade (igual para todas as celulas)
-# Intervalos: modis 01-30..02-03 ; viirs 02-01..02-02 ; combined 01-30..02-03.
-# Dias sem deteccao global: modis 01-31 e 02-02 ; viirs nenhum ;
-# combined (soma dos sensores por dia): 01-31 = 0 -> desconhecido ; 02-02 = 0 + 1 = 1 -> conhecido.
+# ------------------------------------------------- validity (the same for every cell)
+# Ranges: modis 01-30..02-03 ; viirs 02-01..02-02 ; combined 01-30..02-03.
+# Days with no global detection: modis 01-31 and 02-02 ; viirs none ;
+# combined (sum of the sensors per day): 01-31 = 0 -> unknown ; 02-02 = 0 + 1 = 1 -> known.
 @pytest.fixture
 def cov(day_counts):
     return cal_coverage(day_counts)
@@ -222,7 +222,7 @@ def test_month_validity_manual(cov):
     assert [(r["series"], r["year"], r["month"], r["partial"], r["n_unknown_days"]) for r in recs(out)] == [
         ("combined", 2020, 1, True, 1), ("combined", 2020, 2, True, 0),
         ("modis", 2020, 1, True, 1), ("modis", 2020, 2, True, 1),
-        ("viirs", 2020, 2, True, 0)]                         # viirs nao tem janeiro (fora do intervalo)
+        ("viirs", 2020, 2, True, 0)]                         # viirs has no January (outside the range)
 
 
 def test_year_validity_manual(cov):
@@ -233,14 +233,14 @@ def test_year_validity_manual(cov):
 
 
 def _long_cov():
-    """MODIS de 2019-12-01 a 2021-01-31 (so os extremos tem deteccoes; o resto e 0)."""
+    """MODIS from 2019-12-01 to 2021-01-31 (only the ends have detections; the rest is 0)."""
     return cal_coverage(pd.DataFrame(
         [("MODIS", "2019-12-01", 1), ("MODIS", "2021-01-31", 1)],
         columns=["instrument", "date", "n_rows_global"]).assign(date=lambda d: pd.to_datetime(d["date"])))
 
 
 def _long_cell_days():
-    """Duas celulas-dia MODIS: a de CA em 2020-02-29 (bissexto) e a de CB em 2020-06-15."""
+    """Two MODIS cell-days: CA's on 2020-02-29 (leap day) and CB's on 2020-06-15."""
     return pd.DataFrame(
         [("2020-02-29", CA, "MODIS", "Terra"), ("2020-06-15", CB, "MODIS", "Terra")],
         columns=["date", "cell", "instrument", "satellite"]).assign(date=lambda d: pd.to_datetime(d["date"]))
@@ -250,9 +250,9 @@ def test_month_validity_full_months_are_not_partial_and_leap_year():
     out = month_validity(_long_cov())
     m = {(r["year"], r["month"]): r for r in recs(out)}
     assert out.groupby("series").size().to_dict() == {"combined": 14, "modis": 14}     # 2019-12 .. 2021-01
-    assert m[(2019, 12)]["partial"] is False                # comeca no dia 1
-    assert m[(2021, 1)]["partial"] is False                 # termina exatamente no dia 31
-    assert m[(2020, 2)]["n_unknown_days"] == 29             # bissexto: 29 dias, todos sem deteccao global
+    assert m[(2019, 12)]["partial"] is False                # starts on day 1
+    assert m[(2021, 1)]["partial"] is False                 # ends exactly on day 31
+    assert m[(2020, 2)]["n_unknown_days"] == 29             # leap year: 29 days, all with no global detection
     assert m[(2020, 3)]["n_unknown_days"] == 31
 
 
@@ -267,13 +267,13 @@ def test_year_validity_partial_if_any_month_partial_or_missing_months():
     out = year_validity(month_validity(_long_cov()))
     out = out[out["series"] == "modis"]
     assert [(r["year"], r["partial"], r["n_unknown_days"]) for r in recs(out)] == [
-        (2019, True, 30),       # so dezembro (1 mes); 31 dias menos o dia 1 com detecao
-        (2020, False, 366),     # 12 meses completos; ano bissexto sem deteccoes globais
-        (2021, True, 30)]       # so janeiro: 31 dias menos o dia 31 com deteccao
+        (2019, True, 30),       # December only (1 month); 31 days minus day 1 with a detection
+        (2020, False, 366),     # 12 complete months; leap year with no global detections
+        (2021, True, 30)]       # January only: 31 days minus day 31 with a detection
     cov2 = cal_coverage(pd.DataFrame(
         [("MODIS", "2020-01-02", 1), ("MODIS", "2020-12-31", 1)],
         columns=["instrument", "date", "n_rows_global"]).assign(date=lambda d: pd.to_datetime(d["date"])))
-    assert recs(year_validity(month_validity(cov2)))[0]["partial"] is True   # 12 meses mas janeiro parcial
+    assert recs(year_validity(month_validity(cov2)))[0]["partial"] is True   # 12 months but January partial
 
 
 def test_validity_empty_and_errors():
@@ -287,9 +287,9 @@ def test_validity_empty_and_errors():
         year_validity(month_validity(_long_cov()).drop(columns=["month"]))
 
 
-# --------------------------------------------------------------------- cal_monthly (esparso)
-# celula A: modis 01 (01-30) ; viirs 02 (02-01) ; combined 01 (1) e 02 (1)
-# celula B: modis 02 (02-01) ; viirs 02 (02-01) ; combined 02 = 1 (a uniao conta a celula-dia uma vez)
+# --------------------------------------------------------------------- cal_monthly (sparse)
+# cell A: modis 01 (01-30) ; viirs 02 (02-01) ; combined 01 (1) and 02 (1)
+# cell B: modis 02 (02-01) ; viirs 02 (02-01) ; combined 02 = 1 (the union counts the cell-day once)
 def test_cal_monthly_manual_sparse_and_union(cdays, cov):
     out = cal_monthly(cdays, cov)
     assert list(out.columns) == ["cell", "year", "month", "series", "cell_days"]
@@ -297,7 +297,7 @@ def test_cal_monthly_manual_sparse_and_union(cdays, cov):
         (CA, 2020, 1, "combined", 1), (CA, 2020, 1, "modis", 1),
         (CA, 2020, 2, "combined", 1), (CA, 2020, 2, "viirs", 1),
         (CB, 2020, 2, "combined", 1), (CB, 2020, 2, "modis", 1), (CB, 2020, 2, "viirs", 1)]
-    assert (out["cell_days"] > 0).all()                    # esparso: nunca linhas a 0
+    assert (out["cell_days"] > 0).all()                    # sparse: never rows at 0
 
 
 def test_cal_monthly_counts_distinct_days_per_month_and_sums_satellites_once():
@@ -325,12 +325,12 @@ def test_cal_monthly_rejects_activity_outside_coverage_range(cov):
     bad = pd.DataFrame([("2019-12-31", CA, "MODIS", "Terra")],
                        columns=["date", "cell", "instrument", "satellite"]).assign(
         date=lambda d: pd.to_datetime(d["date"]))
-    with pytest.raises(ValueError, match="fora do intervalo"):
+    with pytest.raises(ValueError, match="outside the coverage range"):
         cal_monthly(bad, cov)
     late = bad.assign(date=pd.Timestamp("2020-02-04"))
-    with pytest.raises(ValueError, match="fora do intervalo"):
+    with pytest.raises(ValueError, match="outside the coverage range"):
         cal_monthly(late, cov)
-    # VIIRS em 01-31 esta fora do intervalo do viirs (02-01..02-02) mesmo estando dentro do combined
+    # VIIRS on 01-31 is outside the viirs range (02-01..02-02) even though it is inside the combined one
     viirs_early = bad.assign(date=pd.Timestamp("2020-01-31"), instrument="VIIRS")
     with pytest.raises(ValueError, match="viirs"):
         cal_monthly(viirs_early, cov)
@@ -341,7 +341,7 @@ def test_cal_monthly_rejects_series_without_coverage_and_empty_coverage():
     viirs = _long_cell_days().assign(instrument="VIIRS")
     with pytest.raises(ValueError, match="viirs"):
         cal_monthly(viirs, only_modis)
-    with pytest.raises(ValueError, match="cobertura"):
+    with pytest.raises(ValueError, match="coverage"):
         cal_monthly(_long_cell_days(), cal_coverage(_long_cov().iloc[0:0]))
 
 
@@ -367,9 +367,9 @@ def test_cal_annual_manual_and_sparse():
 def test_densify_monthly_manual_zeros_flags_and_requested_cells_only(cdays, cov):
     sparse = cal_monthly(cdays, cov)
     validity = month_validity(cov)
-    out = densify_monthly(sparse, validity, cells=[CB, CZ, CA])         # ordem dada nao importa
+    out = densify_monthly(sparse, validity, cells=[CB, CZ, CA])         # the order given does not matter
     assert list(out.columns) == ["cell", "year", "month", "series", "cell_days", "partial", "n_unknown_days"]
-    assert len(out) == 3 * len(validity)                                # so as 3 celulas pedidas
+    assert len(out) == 3 * len(validity)                                # only the 3 requested cells
     assert set(out["cell"]) == {CA, CB, CZ}
     z = out[out["cell"] == CZ]
     assert (z["cell_days"] == 0).all() and z["partial"].all()
@@ -377,9 +377,9 @@ def test_densify_monthly_manual_zeros_flags_and_requested_cells_only(cdays, cov)
             for r in recs(out[out["cell"] == CA])] == [
         (2020, 1, "combined", 1, True, 1), (2020, 1, "modis", 1, True, 1),
         (2020, 2, "combined", 1, True, 0), (2020, 2, "modis", 0, True, 1), (2020, 2, "viirs", 1, True, 0)]
-    # a soma da tabela densa e a da esparsa (nada se perde nem se inventa)
+    # the sum of the dense table is that of the sparse one (nothing is lost or made up)
     assert out["cell_days"].sum() == sparse["cell_days"].sum()
-    # nunca cria linhas fora do intervalo da serie (viirs nao tem janeiro)
+    # never creates rows outside the series' range (viirs has no January)
     assert not ((out["series"] == "viirs") & (out["month"] == 1)).any()
 
 
@@ -404,11 +404,11 @@ def test_densify_monthly_empty_cases_and_errors(cdays, cov):
     assert len(densify_monthly(sparse.iloc[0:0], validity)) == 0
     assert list(densify_monthly(sparse.iloc[0:0], validity).columns) == [
         "cell", "year", "month", "series", "cell_days", "partial", "n_unknown_days"]
-    with pytest.raises(ValueError, match="validade"):
+    with pytest.raises(ValueError, match="validity"):
         densify_monthly(sparse, validity.iloc[0:0])
     assert len(densify_monthly(sparse.iloc[0:0], validity.iloc[0:0])) == 0
-    # atividade num mes que a validade nao tem (aqui: so a serie combined existe)
-    with pytest.raises(ValueError, match="validade"):
+    # activity in a month the validity table does not have (here: only the combined series exists)
+    with pytest.raises(ValueError, match="validity"):
         densify_monthly(sparse, validity[validity["series"] == "combined"], cells=[CA, CB])
     with pytest.raises(ValueError, match="cell_days"):
         densify_monthly(sparse.drop(columns=["cell_days"]), validity)
@@ -425,11 +425,11 @@ def test_densify_annual_manual():
     assert [(r["year"], r["cell_days"], r["partial"], r["n_unknown_days"]) for r in recs(a)] == [
         (2019, 0, True, 30), (2020, 1, False, 366), (2021, 0, True, 30)]
     assert (out[out["cell"] == CZ]["cell_days"] == 0).all()
-    with pytest.raises(ValueError, match="validade"):
+    with pytest.raises(ValueError, match="validity"):
         densify_annual(annual, yv.iloc[0:0])
 
 
-# ------------------------------------------------- EQUIVALENCIA com o calendario antigo por pais
+# ------------------------------------------------- EQUIVALENCE with the old per-country calendar
 def _random_world(seed=11, n=500):
     rng = random.Random(seed)
     rows = []
@@ -448,29 +448,29 @@ def _random_world(seed=11, n=500):
 @pytest.mark.parametrize("seed", [11, 12, 13])
 def test_densify_reproduces_the_old_dense_monthly_and_annual(seed):
     rows, df = _random_world(seed)
-    # VIIRS so comeca em 2020 e termina antes de MODIS: intervalos diferentes, meses parciais e dias sem dados
+    # VIIRS only starts in 2020 and ends before MODIS: different ranges, partial months and days with no data
     df = df[~((df["instrument"] == "VIIRS") & (df["acq_date"] < "2020-01-01"))].reset_index(drop=True)
     cd = eligible_cell_days(df)
     cov_ = cal_coverage(global_day_counts(df))
-    cells = sorted(cd["cell"].unique().tolist()) + [CZ]            # inclui uma celula sem atividade
+    cells = sorted(cd["cell"].unique().tolist()) + [CZ]            # includes a cell with no activity
     # novo
     validity = month_validity(cov_)
     monthly_sparse = cal_monthly(cd, cov_)
     new_monthly = densify_monthly(monthly_sparse, validity, cells)
     new_annual = densify_annual(cal_annual(monthly_sparse), year_validity(validity), cells)
-    # antigo (country = str(cell))
+    # old (country = str(cell))
     old_daily = old_daily_from_cell_days(cd)
     old_monthly = old_cal_monthly(old_daily, cov_, countries=[str(c) for c in cells])
     old_annual = old_cal_annual(old_monthly)
     pd.testing.assert_frame_equal(new_monthly, old_to_cell(old_monthly), check_dtype=True)
     pd.testing.assert_frame_equal(new_annual, old_to_cell(old_annual), check_dtype=True)
-    # sem `cells`: so as celulas com atividade, igual ao antigo com countries=None
+    # without `cells`: only the cells with activity, same as the old one with countries=None
     default = densify_monthly(monthly_sparse, validity)
     pd.testing.assert_frame_equal(default, old_to_cell(old_cal_monthly(old_daily, cov_)))
 
 
 def test_equivalence_holds_year_by_year():
-    """cal_monthly/cal_annual sao independentes entre anos: calcular ano a ano e concatenar da o mesmo."""
+    """cal_monthly/cal_annual are independent across years: computing year by year and concatenating gives the same."""
     _, df = _random_world(21, 800)
     cd = eligible_cell_days(df)
     cov_ = cal_coverage(global_day_counts(df))
@@ -485,7 +485,7 @@ def test_equivalence_holds_year_by_year():
         cal_annual(whole))
 
 
-# ------------------------------------------------- invariantes e oraculo independente
+# ------------------------------------------------- invariants and independent oracle
 def _cell(lat, lon):
     g = Fraction(1, 10)
     return int((Fraction(str(lat)) + 90) // g), int((Fraction(str(lon)) + 180) // g)
@@ -493,7 +493,7 @@ def _cell(lat, lon):
 
 def test_daily_and_monthly_match_independent_set_oracle():
     rows, df = _random_world()
-    exp = {}                                  # (celula, data) -> conjunto de instrumentos
+    exp = {}                                  # (cell, date) -> set of instruments
     for r in rows:
         if r["type"] == 0 and r["confidence_class"] in ("n", "h"):
             exp.setdefault((_cell(r["latitude"], r["longitude"]), r["acq_date"]), set()).add(r["instrument"])
@@ -502,7 +502,7 @@ def test_daily_and_monthly_match_independent_set_oracle():
     got = {((int(a), int(b)), d.strftime("%Y-%m-%d")): ({"MODIS"} if m else set()) | ({"VIIRS"} if v else set())
            for a, b, d, m, v in zip(ilat, ilon, daily["date"], daily["in_modis"], daily["in_viirs"])}
     assert got == exp
-    # mensal: contagem por (celula, ano, mes, serie) a partir do oraculo
+    # monthly: count per (cell, year, month, series) from the oracle
     cov_ = cal_coverage(global_day_counts(df))
     monthly = cal_monthly(eligible_cell_days(df), cov_)
     exp_m = {}
@@ -528,11 +528,11 @@ def test_totals_are_consistent_across_daily_monthly_annual():
     for s, d in totals.items():
         assert monthly.loc[monthly["series"] == s, "cell_days"].sum() == d
         assert annual.loc[annual["series"] == s, "cell_days"].sum() == d
-    # a serie combinada nunca excede a soma dos sensores nem fica abaixo do maior
+    # the combined series never exceeds the sum of the sensors nor falls below the larger one
     w = monthly.pivot_table(index=["cell", "year", "month"], columns="series", values="cell_days").fillna(0)
     assert (w["combined"] <= w["modis"] + w["viirs"]).all()
     assert (w["combined"] >= w[["modis", "viirs"]].max(axis=1)).all()
-    # os dias desconhecidos somam igual nos meses e nos anos
+    # the unknown days add up the same in the months and in the years
     mv = month_validity(cov_)
     yv = year_validity(mv)
     assert mv.groupby("series")["n_unknown_days"].sum().to_dict() == yv.groupby("series")["n_unknown_days"].sum().to_dict()
@@ -562,17 +562,17 @@ def _monthly(rows):
 
 def test_active_cells_counts_distinct_years_in_valid_months_only():
     monthly = _monthly([
-        (1, 2018, 1, "modis", 2), (1, 2019, 1, "modis", 1), (1, 2020, 1, "modis", 4),   # 2020 parcial
-        (1, 2021, 1, "modis", 1), (1, 2022, 1, "modis", 1),                              # 2021 com dias desconhecidos
+        (1, 2018, 1, "modis", 2), (1, 2019, 1, "modis", 1), (1, 2020, 1, "modis", 4),   # 2020 partial
+        (1, 2021, 1, "modis", 1), (1, 2022, 1, "modis", 1),                              # 2021 with unknown days
         (2, 2018, 1, "modis", 1), (2, 2019, 1, "modis", 1),
-        (3, 2018, 1, "modis", 1), (3, 2019, 1, "modis", 1), (3, 2022, 1, "modis", 0),    # 0 nao conta
-        (4, 2018, 1, "modis", 1), (4, 2018, 1, "combined", 1),                           # mesmo ano, 2 series: 1 ano
+        (3, 2018, 1, "modis", 1), (3, 2019, 1, "modis", 1), (3, 2022, 1, "modis", 0),    # 0 does not count
+        (4, 2018, 1, "modis", 1), (4, 2018, 1, "combined", 1),                           # same year, 2 series: 1 year
     ])
     v = _validity()
-    assert active_cells(monthly, v, 3).tolist() == [1]            # cell 1: 2018, 2019, 2022 validos
+    assert active_cells(monthly, v, 3).tolist() == [1]            # cell 1: 2018, 2019, 2022 valid
     assert active_cells(monthly, v, 2).tolist() == [1, 2, 3]
     assert active_cells(monthly, v, 1).tolist() == [1, 2, 3, 4]
-    assert active_cells(monthly, v, 3, max_unknown_days=3).tolist() == [1]   # 2021 passa a valido: 4 anos
+    assert active_cells(monthly, v, 3, max_unknown_days=3).tolist() == [1]   # 2021 becomes valid: 4 years
     assert active_cells(monthly, v, 4).tolist() == []
     assert active_cells(monthly, v, 4, max_unknown_days=3).tolist() == [1]
     out = active_cells(monthly, v, 2)
@@ -590,9 +590,9 @@ def test_active_cells_empty_and_errors():
 def test_coarsen_cell_days_merges_children_and_keeps_distinct_days_and_sensors():
     df = make_df([
         {"latitude": 10.05, "longitude": 20.05, "acq_date": "2020-01-30"},
-        {"latitude": 10.051, "longitude": 20.054, "acq_date": "2020-01-30"},    # mesma celula 0.01 que a 1.
-        {"latitude": 10.06, "longitude": 20.05, "acq_date": "2020-01-30"},      # outra celula 0.01, mesma 0.1
-        {"latitude": 10.06, "longitude": 20.05, "acq_date": "2020-01-31"},      # outro dia
+        {"latitude": 10.051, "longitude": 20.054, "acq_date": "2020-01-30"},    # same 0.01 cell as the 1st one
+        {"latitude": 10.06, "longitude": 20.05, "acq_date": "2020-01-30"},      # another 0.01 cell, same 0.1 one
+        {"latitude": 10.06, "longitude": 20.05, "acq_date": "2020-01-31"},      # another day
         {"latitude": 10.06, "longitude": 20.05, "acq_date": "2020-01-30", "satellite": "Aqua"},
         {"latitude": 10.06, "longitude": 20.05, "acq_date": "2020-01-30", **V},
     ])
@@ -616,7 +616,7 @@ def test_coarsen_cell_days_errors_and_empty():
     df = make_df([{**A, "acq_date": "2020-01-30"}])
     fine = eligible_cell_days(df, grid_deg=0.01)
     with pytest.raises(ValueError):
-        coarsen_cell_days(fine, 0.1, 0.01)                     # to_deg nao e multiplo de grid_deg
+        coarsen_cell_days(fine, 0.1, 0.01)                     # to_deg is not a multiple of grid_deg
     with pytest.raises(ValueError, match="cell"):
         coarsen_cell_days(fine.drop(columns=["cell"]), 0.01, 0.1)
     assert len(coarsen_cell_days(fine.iloc[0:0], 0.01, 0.1)) == 0
@@ -624,21 +624,21 @@ def test_coarsen_cell_days_errors_and_empty():
 
 # --------------------------------------------------------------------- global_day_counts
 def test_global_day_counts_ignores_invalid_dates_and_normalizes_instrument_case():
-    df = make_df([{"acq_date": "2020-01-30"}, {"acq_date": "2020-02-31"}, {"acq_date": "lixo"},
+    df = make_df([{"acq_date": "2020-01-30"}, {"acq_date": "2020-02-31"}, {"acq_date": "garbage"},
                   {"acq_date": "2020-01-30", "instrument": "modis"}])
     out = global_day_counts(df)
     assert [(r["instrument"], r["date"], r["n_rows_global"]) for r in recs(out)] == [
-        ("MODIS", T("2020-01-30"), 2)]        # 2 validas (MODIS e modis juntos); as 2 invalidas ficam fora
+        ("MODIS", T("2020-01-30"), 2)]        # 2 valid (MODIS and modis together); the 2 invalid ones are left out
 
 
 def test_year_validity_eleven_full_months_is_still_partial():
-    """Feb..Dec completos (11 meses, nenhum parcial): o ano falta de janeiro e e parcial; com 12 nao."""
+    """Feb..Dec complete (11 months, none partial): the year is missing January and is partial; with 12 it is not."""
     def cov_between(first, last):
         return cal_coverage(pd.DataFrame([("MODIS", first, 1), ("MODIS", last, 1)],
                                          columns=["instrument", "date", "n_rows_global"]).assign(
             date=lambda d: pd.to_datetime(d["date"])))
     eleven = month_validity(cov_between("2020-02-01", "2020-12-31"))
     assert not eleven["partial"].any()
-    assert year_validity(eleven)["partial"].tolist() == [True, True]          # combined e modis
+    assert year_validity(eleven)["partial"].tolist() == [True, True]          # combined and modis
     twelve = month_validity(cov_between("2020-01-01", "2020-12-31"))
     assert year_validity(twelve)["partial"].tolist() == [False, False]

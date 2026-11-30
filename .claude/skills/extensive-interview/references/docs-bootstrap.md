@@ -51,7 +51,7 @@ The most-skipped and most-valuable document. It's the one that ends arguments.
 
 > **What this is.** <The honest one-sentence version.>
 >
-> **What this is NOT.** <The boundary. Name the neighbouring things it gets confused with,
+> **What this is NOT.** <The boundary. Name the neighboring things it gets confused with,
 > and who owns them. This paragraph prevents more waste than the rest of the doc combined.>
 
 ## 1.2 Business context (for orientation only)
@@ -77,7 +77,7 @@ gets cited in meetings.>
 ````
 
 **Why "What this is NOT" is the highest-value paragraph you'll write:** every project has a
-neighbour it gets confused with — the full product vs the demo, the app vs the engine, the
+neighbor it gets confused with — the full product vs the demo, the app vs the engine, the
 prototype vs the pilot. Left unwritten, that confusion arrives as scope creep wearing the costume
 of a reasonable request.
 
@@ -156,7 +156,7 @@ are what issues, change requests, tests, and questions point at. Prose has nothi
 paraphrase it, and paraphrases drift.
 
 **Update them in the same change as the code.** Not a follow-up issue. A doc describing last
-week's behaviour is worse than no doc: it's a confident lie, and it gets believed.
+week's behavior is worse than no doc: it's a confident lie, and it gets believed.
 
 **Overclaims are more dangerous than omissions.** A doc saying "this is index-backed" when it
 isn't will send someone down a day-long dead end. A doc that's silent just sends them to the

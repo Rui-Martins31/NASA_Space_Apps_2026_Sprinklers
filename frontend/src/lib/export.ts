@@ -41,7 +41,7 @@ export function frameSvg(inner: string, w: number, h: number, m: ExportMeta) {
 </svg>`
 }
 
-/** The burning calendar drawn as SVG (same colours and scale as on screen). */
+/** The burning calendar drawn as SVG (same colors and scale as on screen). */
 export function calendarSvg(
   cal: CalendarEntry[],
   kind: 'absolute' | 'relative' | 'anomaly',
@@ -147,7 +147,7 @@ export async function downloadPng(svg: string, filename: string) {
   if (blob) downloadBlob(filename, blob)
 }
 
-/** Takes a Recharts chart from the page and returns its SVG with inline colours. */
+/** Takes a Recharts chart from the page and returns its SVG with inline colors. */
 export function chartFromDom(container: HTMLElement | null) {
   const svg = container?.querySelector('svg.recharts-surface') as SVGSVGElement | null
   if (!svg) return null

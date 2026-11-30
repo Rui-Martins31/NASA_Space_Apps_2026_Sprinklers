@@ -102,7 +102,7 @@ that nobody reads.
 "updated the docs" — which two files, and what they now say.
 
 **It volunteers a blast radius nobody asked about.** The `## Notable side effect` section flags
-that a *different* endpoint's behaviour moved as a consequence. The author found it, it wasn't
+that a *different* endpoint's behavior moved as a consequence. The author found it, it wasn't
 strictly a bug, and they surfaced it anyway. This is the single strongest trust signal in the
 whole MR: it's evidence the author went looking for what else they'd touched.
 
@@ -115,7 +115,7 @@ safe. But my tests can't exercise the real client path, so I'm flagging it.*
 That paragraph is what "not blocking, but flagging" should mean: **investigated, bounded, and
 honestly bounded** — not hand-waved. And it ends by naming the limit of its own evidence.
 
-**The test plan names what each test proves.** Not "5 new tests added" — five *behaviours*,
+**The test plan names what each test proves.** Not "5 new tests added" — five *behaviors*,
 each stated. A reviewer can compare that list against the risk and see the coverage matches.
 
 **It discloses a test whose premise it invalidated.** *"`test_list_runs_status_filter_excludes_other_statuses`,

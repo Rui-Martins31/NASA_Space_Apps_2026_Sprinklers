@@ -75,7 +75,7 @@ Fixes #61                      <- not the convention here; use Closes
 ## Rules checklist
 
 - [ ] Subject starts with `[BACKEND]`, `[FRONTEND]`, `[DATASET]` or `[TOOLS]`
-- [ ] Subject is imperative, capitalised after the tag, no trailing period
+- [ ] Subject is imperative, capitalized after the tag, no trailing period
 - [ ] Subject is ~70–72 chars — **not** padded down to 50
 - [ ] Subject says the finding, not the area (`[BACKEND] Fix the backend` is not a message)
 - [ ] Body exists — it almost always should — and leads with **why**, not what

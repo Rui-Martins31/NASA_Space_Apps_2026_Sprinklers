@@ -294,65 +294,65 @@ Value shapes by time scale:
 
 | feature | metric | unit (CSV) | value | priority |
 |---------|--------|------------|-------|----------|
-| `cal_01` | Células-dia com deteções | células-dia | `float` | MVP |
-| `cal_02` | Atividade diária | células-dia por dia | per day | MVP |
-| `cal_03` | Atividade mensal | células-dia por mês | per month | MVP |
-| `cal_04` | Atividade anual | células-dia por ano | per year | MVP |
-| `cal_05` | Atividade total no período | células-dia | `float` | MVP |
-| `cal_06` | Mês-ano de pico | mês-ano e células-dia | `{"year": int, "month": int, "count": float}` | MVP |
-| `cal_07` | Ano de pico | ano e células-dia | `{"year": int, "count": float}` (complete years only) | MVP |
-| `cal_08` | Média anual de atividade | células-dia por ano | `float` (complete years only) | MVP |
-| `cal_09` | Média histórica do mesmo mês | células-dia por mês | per month | MVP |
-| `cal_10` | Dias com deteções | dias | `float` | Opcional |
-| `cal_11` | Maior atividade diária | data e células-dia | `{"date": "YYYY-MM-DD", "count": float}` | Opcional |
-| `cal_12` | Perfil sazonal mensal | células-dia por mês | per calendar month | MVP |
-| `his_01` | Mediana histórica mensal | células-dia por mês | per calendar month | Desejável |
-| `his_02` | Faixa histórica mensal | células-dia por mês | `[{"low": float, "high": float} × 12]` (Jan → Dec) | Desejável |
-| `his_03` | Anomalia mensal absoluta | células-dia | per month | MVP |
-| `his_04` | Anomalia mensal percentual | % | per month | Desejável |
-| `his_05` | Desvio padronizado mensal (z-score) | desvios-padrão | per month | Desejável |
-| `his_06` | Percentil histórico da atividade | percentil (0 a 100) | per month | Desejável |
-| `his_07` | Acumulado comparável no ano | células-dia | per month | Desejável |
-| `his_08` | Variação homóloga mensal | % | per month | Opcional |
-| `his_09` | Meses acima da faixa histórica | meses | per year | Desejável |
-| `his_10` | Tendência dos totais anuais | células-dia por ano de tendência | `float` | Opcional |
-| `esp_01` | Densidade de atividade | células-dia por 1 000 km² | `float` | Opcional |
-| `esp_02` | Células distintas com deteções | células | `float` | Desejável |
-| `esp_03` | Recorrência por célula | dias por célula | `float` | Desejável |
-| `esp_04` | Proporção da grelha com deteções | % de células | `float` | Opcional |
-| `esp_05` | Frequência de deteções por célula | % de dias observados | not available yet (404) | Opcional |
-| `esp_06` | Recorrência interanual por célula | anos por célula | `float` | Opcional |
-| `obs_01` | Deteções brutas por sensor e satélite | deteções | by category | MVP |
-| `obs_02` | Distribuição por classe de confiança | deteções e % | by category | MVP |
-| `obs_03` | Deteções após o filtro de qualidade | deteções | `float` | MVP |
-| `obs_04` | Percentagem de deteções noturnas | % de deteções | by category (instrument) | Extra |
-| `obs_05` | FRP mediana | MW | `float` | Extra |
-| `obs_06` | Percentil 90 de FRP | MW | `float` | Extra |
-| `obs_07` | Pico de FRP | MW, timestamp e localização | `{"date": "YYYY-MM-DD", "count": float}`; `note` = location | Extra |
-| `obs_08` | Disponibilidade de FRP | % de deteções | `float` | Extra |
-| `obs_09` | Distribuição por tipo de fonte térmica | deteções e % | by category | Opcional |
-| `obs_10` | Área mediana do píxel de deteção | km² por píxel | `float` | Opcional |
-| `qa_01` | Taxa de validação do esquema | % de linhas | not available yet (404) | MVP |
-| `qa_02` | Taxa de retenção dos filtros | % de linhas | `float` | MVP |
-| `qa_03` | Registos agrupados por célula-dia no mesmo satélite | deteções agrupadas | `float` | MVP |
-| `qa_04` | Redundância entre satélites do mesmo sensor | observações célula-dia repetidas | `float` | MVP |
-| `qa_05` | Dias com cobertura confirmada | dias e % | `float`; `note` = % | MVP |
-| `qa_06` | Proporção de atividade provisória | % de células-dia | not available yet (404) | Opcional |
-| `qa_07` | Atraso da última observação disponível | horas ou dias | not available yet (404) | Extra |
-| `har_01` | Células-dia coincidentes entre MODIS e VIIRS | células-dia | `float` | Validação |
-| `har_02` | Índice de sobreposição de Jaccard | índice de 0 a 1 | `float` | Validação |
-| `har_03` | Meses comparáveis usados na validação | meses | `float` | Validação |
-| `har_04` | Correlação mensal de Pearson | coeficiente de -1 a 1 | `float` | Validação |
-| `har_05` | Correlação mensal de Spearman | coeficiente de -1 a 1 | `float` | Opcional |
-| `har_06` | Fator de ajuste MODIS para VIIRS | multiplicador | `{"value": float, "low": float, "high": float}` | Validação |
-| `har_07` | Intervalo de incerteza do fator de ajuste | limites inferior e superior do multiplicador | `{"value": float, "low": float, "high": float}` | Validação |
-| `har_08` | Erro absoluto médio mensal (MAE) | células-dia por mês | `float` | Validação |
-| `har_09` | Erro relativo absoluto agregado (WAPE) | % | `float` | Validação |
-| `har_10` | Viés mensal médio | células-dia por mês | `float` | Validação |
-| `har_11` | Redução do erro após o ajuste | % | `float` | Validação |
-| `har_12` | Degrau residual na transição entre sensores | células-dia por mês | not available yet (404) | Validação |
-| `har_13` | Sensibilidade à dimensão da grelha | células-dia ou % | `float` (%) | Opcional |
-| `har_14` | Sensibilidade ao filtro de confiança | células-dia ou % | `float` (%) | Opcional |
+| `cal_01` | Cell-days with detections | cell-days | `float` | MVP |
+| `cal_02` | Daily activity | cell-days per day | per day | MVP |
+| `cal_03` | Monthly activity | cell-days per month | per month | MVP |
+| `cal_04` | Annual activity | cell-days per year | per year | MVP |
+| `cal_05` | Total activity in the period | cell-days | `float` | MVP |
+| `cal_06` | Peak month-year | month-year and cell-days | `{"year": int, "month": int, "count": float}` | MVP |
+| `cal_07` | Peak year | year and cell-days | `{"year": int, "count": float}` (complete years only) | MVP |
+| `cal_08` | Annual average activity | cell-days per year | `float` (complete years only) | MVP |
+| `cal_09` | Historical average for the same month | cell-days per month | per month | MVP |
+| `cal_10` | Days with detections | days | `float` | Optional |
+| `cal_11` | Highest daily activity | date and cell-days | `{"date": "YYYY-MM-DD", "count": float}` | Optional |
+| `cal_12` | Monthly seasonal profile | cell-days per month | per calendar month | MVP |
+| `his_01` | Historical monthly median | cell-days per month | per calendar month | Desirable |
+| `his_02` | Historical monthly range | cell-days per month | `[{"low": float, "high": float} × 12]` (Jan → Dec) | Desirable |
+| `his_03` | Absolute monthly anomaly | cell-days | per month | MVP |
+| `his_04` | Percentage monthly anomaly | % | per month | Desirable |
+| `his_05` | Monthly standardized deviation (z-score) | standard deviations | per month | Desirable |
+| `his_06` | Historical percentile of activity | percentile (0 to 100) | per month | Desirable |
+| `his_07` | Comparable year-to-date cumulative | cell-days | per month | Desirable |
+| `his_08` | Monthly year-over-year change | % | per month | Optional |
+| `his_09` | Months above the historical range | months | per year | Desirable |
+| `his_10` | Trend of annual totals | cell-days per year of trend | `float` | Optional |
+| `esp_01` | Activity density | cell-days per 1,000 km² | `float` | Optional |
+| `esp_02` | Distinct cells with detections | cells | `float` | Desirable |
+| `esp_03` | Recurrence per cell | days per cell | `float` | Desirable |
+| `esp_04` | Share of the grid with detections | % of cells | `float` | Optional |
+| `esp_05` | Detection frequency per cell | % of observed days | not available yet (404) | Optional |
+| `esp_06` | Inter-annual recurrence per cell | years per cell | `float` | Optional |
+| `obs_01` | Raw detections by sensor and satellite | detections | by category | MVP |
+| `obs_02` | Distribution by confidence class | detections and % | by category | MVP |
+| `obs_03` | Detections after the quality filter | detections | `float` | MVP |
+| `obs_04` | Percentage of nighttime detections | % of detections | by category (instrument) | Extra |
+| `obs_05` | Median FRP | MW | `float` | Extra |
+| `obs_06` | 90th percentile of FRP | MW | `float` | Extra |
+| `obs_07` | Peak FRP | MW, timestamp and location | `{"date": "YYYY-MM-DD", "count": float}`; `note` = location | Extra |
+| `obs_08` | FRP availability | % of detections | `float` | Extra |
+| `obs_09` | Distribution by thermal source type | detections and % | by category | Optional |
+| `obs_10` | Median detection pixel area | km² per pixel | `float` | Optional |
+| `qa_01` | Schema validation rate | % of rows | not available yet (404) | MVP |
+| `qa_02` | Filter retention rate | % of rows | `float` | MVP |
+| `qa_03` | Records grouped per cell-day on the same satellite | grouped detections | `float` | MVP |
+| `qa_04` | Redundancy between satellites of the same sensor | repeated cell-day observations | `float` | MVP |
+| `qa_05` | Days with confirmed coverage | days and % | `float`; `note` = % | MVP |
+| `qa_06` | Share of provisional activity | % of cell-days | not available yet (404) | Optional |
+| `qa_07` | Latency of the latest available observation | hours or days | not available yet (404) | Extra |
+| `har_01` | Matching cell-days between MODIS and VIIRS | cell-days | `float` | Validation |
+| `har_02` | Jaccard overlap index | index from 0 to 1 | `float` | Validation |
+| `har_03` | Comparable months used in the validation | months | `float` | Validation |
+| `har_04` | Monthly Pearson correlation | coefficient from -1 to 1 | `float` | Validation |
+| `har_05` | Monthly Spearman correlation | coefficient from -1 to 1 | `float` | Optional |
+| `har_06` | MODIS to VIIRS adjustment factor | multiplier | `{"value": float, "low": float, "high": float}` | Validation |
+| `har_07` | Uncertainty interval of the adjustment factor | lower and upper bounds of the multiplier | `{"value": float, "low": float, "high": float}` | Validation |
+| `har_08` | Monthly mean absolute error (MAE) | cell-days per month | `float` | Validation |
+| `har_09` | Weighted absolute percentage error (WAPE) | % | `float` | Validation |
+| `har_10` | Mean monthly bias | cell-days per month | `float` | Validation |
+| `har_11` | Error reduction after the adjustment | % | `float` | Validation |
+| `har_12` | Residual step at the transition between sensors | cell-days per month | not available yet (404) | Validation |
+| `har_13` | Sensitivity to grid size | cell-days or % | `float` (%) | Optional |
+| `har_14` | Sensitivity to the confidence filter | cell-days or % | `float` (%) | Optional |
 
 Examples:
 

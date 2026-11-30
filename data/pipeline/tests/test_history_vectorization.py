@@ -1,9 +1,9 @@
-"""Equivalencia entre as estatisticas de historico vetorizadas e a implementacao antiga (lenta).
+"""Equivalence between the vectorized history statistics and the old (slow) implementation.
 
-As funcoes `_slow_*` sao copias das implementacoes anteriores a vetorizacao (ciclos Python por grupo ou
-por linha), apenas com a chave `country` trocada por `cell`. Os testes comparam o resultado novo com o
-antigo em dados aleatorios com semente fixa: varias celulas e series, anos em falta, meses parciais e
-com dias desconhecidos, grupos com menos de 5 anos, empates, zeros e janelas de referencia.
+The `_slow_*` functions are copies of the implementations from before the vectorization (Python loops per group or
+per row), only with the `country` key swapped for `cell`. The tests compare the new result with the
+old one on random data with a fixed seed: several cells and series, missing years, partial months and
+months with unknown days, groups with fewer than 5 years, ties, zeros and reference windows.
 """
 import numpy as np
 import pandas as pd
@@ -20,7 +20,7 @@ from metrics.common import require_columns
 KEYS = ["cell", "series", "month"]
 
 
-# ====================================================================== referencias lentas
+# ====================================================================== slow references
 def _slow_pool_groups(monthly, ref_start, ref_end, max_unknown_days):
     ok = hp.valid_mask(monthly, max_unknown_days)
     if ref_start is not None:
@@ -251,16 +251,16 @@ def _slow_cal09(monthly, ref_start=None, ref_end=None, min_ref_years=5, max_unkn
     return cs._output(result, cs.REFERENCE)
 
 
-# ====================================================================== dados aleatorios
+# ====================================================================== random data
 def random_monthly(seed, n_cells=12, years=range(2000, 2023), months=range(1, 13)):
-    """Tabela mensal densa com buracos: celulas com poucos anos, meses/anos em falta, parciais,
-    dias desconhecidos, empates (valores pequenos), zeros e celulas com todos os valores iguais."""
+    """Dense monthly table with holes: cells with few years, missing months/years, partial ones,
+    unknown days, ties (small values), zeros and cells with all values equal."""
     rng = np.random.default_rng(seed)
     cells = rng.choice(np.arange(10, 10_000), size=n_cells, replace=False).astype("int64")
     frames = []
     for cell in cells:
         for series in ("modis", "viirs", "combined"):
-            lo = rng.integers(0, 14)                            # inicio do intervalo da serie
+            lo = rng.integers(0, 14)                            # start of the series' range
             span = rng.integers(2, len(years) - lo + 1) if rng.random() < 0.8 else len(years) - lo
             yrs = np.array(list(years)[lo:lo + span], dtype="int64")
             if len(yrs) == 0:
@@ -268,10 +268,10 @@ def random_monthly(seed, n_cells=12, years=range(2000, 2023), months=range(1, 13
             grid = pd.MultiIndex.from_product([yrs, list(months)], names=["year", "month"]).to_frame(index=False)
             scale = rng.choice([0, 1, 3, 40, 900])
             grid["cell_days"] = (rng.integers(0, 6, len(grid)) * scale if rng.random() < 0.9
-                                 else np.full(len(grid), 7)).astype("int64")   # alguns grupos constantes
+                                 else np.full(len(grid), 7)).astype("int64")   # some constant groups
             grid["partial"] = rng.random(len(grid)) < 0.08
             grid["n_unknown_days"] = np.where(rng.random(len(grid)) < 0.08, rng.integers(1, 4, len(grid)), 0)
-            grid = grid[rng.random(len(grid)) > 0.06]           # buracos
+            grid = grid[rng.random(len(grid)) > 0.06]           # holes
             grid["cell"] = cell
             grid["series"] = series
             frames.append(grid)
@@ -282,7 +282,7 @@ def random_monthly(seed, n_cells=12, years=range(2000, 2023), months=range(1, 13
 
 
 def random_annual(seed, n_cells=60):
-    """Tabela anual com grupos de 0 a 23 anos, parciais, dias desconhecidos, empates e series constantes."""
+    """Annual table with groups of 0 to 23 years, partial ones, unknown days, ties and constant series."""
     rng = np.random.default_rng(seed)
     cells = rng.choice(np.arange(10, 10_000), size=n_cells, replace=False).astype("int64")
     frames = []
@@ -292,11 +292,11 @@ def random_annual(seed, n_cells=60):
             years = np.sort(rng.choice(np.arange(2000, 2023), size=n, replace=False))
             kind = rng.integers(0, 3)
             if kind == 0:
-                cell_days = rng.integers(0, 366, n)                                  # ruido
+                cell_days = rng.integers(0, 366, n)                                  # noise
             elif kind == 1:
-                cell_days = (3 * (years - 2000) + rng.integers(0, 4, n))             # tendencia com empates
+                cell_days = (3 * (years - 2000) + rng.integers(0, 4, n))             # trend with ties
             else:
-                cell_days = np.full(n, 40)                                           # constante
+                cell_days = np.full(n, 40)                                           # constant
             frames.append(pd.DataFrame({
                 "cell": cell, "series": series, "year": years.astype("int64"),
                 "cell_days": cell_days.astype("int64"), "partial": rng.random(n) < 0.15,
@@ -306,7 +306,7 @@ def random_annual(seed, n_cells=60):
 
 
 def _same(new, old, **kwargs):
-    """Compara com tolerancia de arredondamento (somas em ordem diferente); `series` pode ser str/object."""
+    """Compare with a rounding tolerance (sums in a different order); `series` may be str/object."""
     new, old = new.copy(), old.copy()
     for frame in (new, old):
         if "series" in frame.columns:
@@ -319,7 +319,7 @@ OPTIONS = [dict(), dict(ref_start=2005, ref_end=2018), dict(ref_start=2010), dic
            dict(max_unknown_days=2, min_ref_years=1)]
 
 
-# ====================================================================== equivalencia
+# ====================================================================== equivalence
 @pytest.mark.parametrize("seed", SEEDS)
 @pytest.mark.parametrize("options", OPTIONS, ids=lambda o: str(o) or "default")
 def test_reference_fixed_equals_slow(seed, options):
@@ -327,7 +327,7 @@ def test_reference_fixed_equals_slow(seed, options):
     new, old = hp.reference_fixed(df, **options), _slow_reference_fixed(df, **options)
     _same(new, old)
     assert new["n_ref_years"].dtype == "int64" and new["cell"].dtype == "int64"
-    assert (new["n_ref_years"] < 5).any() and (new["n_ref_years"] >= 5).any()      # ambos os ramos exercitados
+    assert (new["n_ref_years"] < 5).any() and (new["n_ref_years"] >= 5).any()      # both branches exercised
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -336,7 +336,7 @@ def test_reference_loo_equals_slow(seed, options):
     df = random_monthly(seed)
     new, old = hp.reference_loo(df, **options), _slow_reference_loo(df, **options)
     _same(new, old)
-    assert ((new["ref_std"] == 0) == (old["ref_std"] == 0)).all()          # std exatamente 0 (zscore NA) coincide
+    assert ((new["ref_std"] == 0) == (old["ref_std"] == 0)).all()          # std exactly 0 (zscore NA) matches
     assert (new["ref_std"] == 0).any()
     assert new["n_below"].dtype == "Int64" and new["n_below"].isna().any() and new["n_below"].notna().any()
     assert not new["valid_month"].all()
@@ -392,7 +392,7 @@ def test_cal09_and_cal12_equal_slow(seed, options):
 
 
 def test_his05_his06_use_the_same_loo_and_stay_consistent_with_slow():
-    """HIS-05/06 sao derivadas do LOO: com o LOO antigo dao as mesmas tabelas que com o novo."""
+    """HIS-05/06 are derived from the LOO: with the old LOO they give the same tables as with the new one."""
     df = random_monthly(21)
     new_z, new_p = hd.his05_zscore(df), hd.his06_percentile(df)
     original = hd.reference_loo
@@ -418,9 +418,9 @@ def test_his01_his02_equal_slow_fixed_reference():
     _same(hd.his02_hist_band(df), old_band)
 
 
-# ====================================================================== exemplos a mao e bordas
+# ====================================================================== hand-worked examples and edges
 def test_worked_example_survives_vectorization():
-    """Exemplo trabalhado do spec 7B: [10..60] no mes 3 -> anomalia LOO de 2003 = -6, soma LOO = 0."""
+    """Worked example from spec 7B: [10..60] in month 3 -> LOO anomaly of 2003 = -6, LOO sum = 0."""
     rows = [dict(cell=5, series="modis", year=2001 + i, month=3, cell_days=v, partial=False, n_unknown_days=0)
             for i, v in enumerate([10, 20, 30, 40, 50, 60])]
     df = pd.DataFrame(rows)
@@ -444,7 +444,7 @@ def test_group_results_do_not_depend_on_other_cells():
 
 def test_empty_pool_and_single_group_edge_cases():
     df = random_monthly(32, n_cells=1)
-    df = df.assign(partial=True)                                  # nenhum mes valido: pool vazio
+    df = df.assign(partial=True)                                  # no valid month: empty pool
     fixed, loo = hp.reference_fixed(df), hp.reference_loo(df)
     assert fixed["n_ref_years"].eq(0).all() and fixed["ref_mean"].isna().all() and len(fixed) == 12 * df[["series"]].drop_duplicates().shape[0]
     assert loo["n_ref_years"].eq(0).all() and loo["n_below"].isna().all() and len(loo) == len(df)

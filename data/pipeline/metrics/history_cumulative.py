@@ -1,19 +1,19 @@
-"""Metricas de historico do Lote 4: HIS-07 (acumulado no ano), HIS-08 (variacao homologa)
-e HIS-10 (tendencia anual de Theil-Sen).
+"""Batch 4 history metrics: HIS-07 (year-to-date cumulative), HIS-08 (year-over-year change)
+and HIS-10 (Theil-Sen annual trend).
 
-Funcoes puras sobre os esquemas de `l1_cal_monthly` e `l1_cal_annual` (chave `cell`). Regras em
-spec/metodologia_metricas.md, 7B e 7D. A validade (nao parcial e com no maximo
-`max_unknown_days` dias desconhecidos) vem de `history_pool.valid_mask`.
+Pure functions over the `l1_cal_monthly` and `l1_cal_annual` schemas (key `cell`). Rules in
+spec/metodologia_metricas.md, 7B and 7D. Validity (not partial and with at most
+`max_unknown_days` unknown days) comes from `history_pool.valid_mask`.
 
-Desempenho: sem ciclos Python por linha ou por grupo.
-- HIS-07: cada (cell, series, year) vira uma linha de uma matriz (grupos x 12 meses); o acumulado e a
-  comparabilidade saem de `cumsum` / `logical_and.accumulate` ao longo dos meses; o pool leave-one-out
-  de cada (cell, series, month) sai de somas por grupo (`bincount`) menos a propria linha.
-- HIS-08: junta a tabela com ela propria deslocada um ano (merge), em vez de um dicionario por linha.
-- HIS-10 (Theil-Sen, O(n^2) por grupo em n anos): vetorizado ENTRE grupos. Os grupos com o mesmo
-  numero de anos validos n processam-se juntos numa matriz (grupos x pares de anos), com a mesma
-  mediana/percentis do calculo por grupo; o custo continua a ser O(n^2) por grupo (n ~ 26 -> 325
-  declives), mas sem ciclo Python por grupo (so um ciclo pelos valores distintos de n).
+Performance: no Python loops per row or per group.
+- HIS-07: each (cell, series, year) becomes a row of a matrix (groups x 12 months); the cumulative and
+  the comparability come from `cumsum` / `logical_and.accumulate` along the months; the leave-one-out pool
+  of each (cell, series, month) comes from per-group sums (`bincount`) minus the row itself.
+- HIS-08: joins the table with itself shifted by one year (merge), instead of a dictionary per row.
+- HIS-10 (Theil-Sen, O(n^2) per group over n years): vectorized ACROSS groups. Groups with the same
+  number of valid years n are processed together in a matrix (groups x pairs of years), with the same
+  median/percentiles as the per-group calculation; the cost is still O(n^2) per group (n ~ 26 -> 325
+  slopes), but without a Python loop per group (only a loop over the distinct values of n).
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ YOY_COLUMNS = ["cell", "series", "year", "month", "cell_days", "prev_cell_days",
 TREND_COLUMNS = ["cell", "series", "n_years", "first_year", "last_year",
                  "slope_per_year", "intercept", "slope_p025", "slope_p975"]
 
-_TREND_BLOCK_ELEMENTS = 4_000_000       # declives por bloco de grupos no Theil-Sen
+_TREND_BLOCK_ELEMENTS = 4_000_000       # slopes per block of groups in Theil-Sen
 
 
 def _frame(columns, dtypes) -> pd.DataFrame:
@@ -42,7 +42,7 @@ def _frame(columns, dtypes) -> pd.DataFrame:
 
 
 def _plain_key(frame: pd.DataFrame) -> pd.DataFrame:
-    """Copia sem categorias em `series` (o resultado nao depende de categorias nao usadas)."""
+    """Copy without categories in `series` (the result does not depend on unused categories)."""
     out = frame.copy()
     if isinstance(out["series"].dtype, pd.CategoricalDtype):
         out["series"] = out["series"].astype(out["series"].cat.categories.dtype)
@@ -52,14 +52,14 @@ def _plain_key(frame: pd.DataFrame) -> pd.DataFrame:
 def his07_ytd(monthly: pd.DataFrame, ref_start=None, ref_end=None,
               min_ref_years: int = MIN_REF_YEARS,
               max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """HIS-07: acumulado de janeiro ate cada mes, comparado com os OUTROS anos (leave-one-out).
+    """HIS-07: cumulative from January up to each month, compared with the OTHER years (leave-one-out).
 
-    Uma linha por linha de entrada (as chaves da entrada tem de ser unicas: ValueError se nao forem).
-    `ytd_cell_days` = soma de `cell_days` de janeiro ao mes,
-    NA se algum desses meses falta na entrada. `comparable` = todos os meses de janeiro ao mes
-    presentes e validos. Referencia = media do `ytd_cell_days` do mesmo mes nos outros anos
-    comparaveis dentro de [ref_start, ref_end] (inclusivos); `n_ref_years` = tamanho desse pool.
-    `ref_ytd_mean` e `ytd_diff` sao NA se a linha nao e comparavel ou n_ref_years < min_ref_years.
+    One row per input row (the input keys must be unique: ValueError if they are not).
+    `ytd_cell_days` = sum of `cell_days` from January up to the month,
+    NA if any of those months is missing from the input. `comparable` = all the months from January up to
+    the month are present and valid. Reference = mean of the `ytd_cell_days` of the same month in the other
+    comparable years within [ref_start, ref_end] (inclusive); `n_ref_years` = size of that pool.
+    `ref_ytd_mean` and `ytd_diff` are NA if the row is not comparable or n_ref_years < min_ref_years.
     """
     require_columns(monthly, MONTHLY_REQUIRED)
     require_unique(monthly, ["cell", "series", "year", "month"])
@@ -72,14 +72,14 @@ def his07_ytd(monthly: pd.DataFrame, ref_start=None, ref_end=None,
     m = _plain_key(monthly[MONTHLY_REQUIRED])
     valid = valid_mask(m, max_unknown_days).to_numpy()
     gid = m.groupby(["cell", "series", "year"], sort=False, observed=True).ngroup().to_numpy()
-    keep = gid >= 0                                                   # chaves NA nao entram (como no groupby)
+    keep = gid >= 0                                                   # NA keys are left out (as in groupby)
     m, valid, gid = m[keep], valid[keep], gid[keep]
     n_groups = int(gid.max()) + 1
     month = m["month"].to_numpy(dtype="int64")
     year = m["year"].to_numpy(dtype="int64")
     cell_days = m["cell_days"].to_numpy(dtype="int64")
     top = max(int(month.max()), 0)
-    # coluna 0 = "antes de janeiro" (acumulado vazio); colunas 1..top = meses
+    # column 0 = "before January" (empty cumulative); columns 1..top = months
     value = np.zeros((n_groups, top + 1), dtype="int64")
     present = np.zeros((n_groups, top + 1), dtype=bool)
     good = np.zeros((n_groups, top + 1), dtype=bool)
@@ -92,10 +92,10 @@ def his07_ytd(monthly: pd.DataFrame, ref_start=None, ref_end=None,
     all_present = np.logical_and.accumulate(present, axis=1)
     all_good = np.logical_and.accumulate(present & good, axis=1)
     col = np.clip(month, 0, top)
-    defined = all_present[gid, col]                                   # todos os meses 1..month existem
+    defined = all_present[gid, col]                                   # all the months 1..month exist
     ytd = np.where(defined, cum_value[gid, col], 0)
     comparable = all_good[gid, col]
-    # pool leave-one-out por (cell, series, month): so linhas comparaveis dentro da janela
+    # leave-one-out pool per (cell, series, month): only comparable rows within the window
     in_pool = comparable.copy()
     if ref_start is not None:
         in_pool &= year >= ref_start
@@ -120,11 +120,11 @@ def his07_ytd(monthly: pd.DataFrame, ref_start=None, ref_end=None,
 
 
 def his08_yoy(monthly: pd.DataFrame, max_unknown_days: int = MAX_UNKNOWN_DAYS) -> pd.DataFrame:
-    """HIS-08: variacao homologa face ao mesmo mes do ano anterior.
+    """HIS-08: year-over-year change relative to the same month of the previous year.
 
-    `prev_cell_days` = `cell_days` da mesma celula/serie/mes em year-1 (NA se ausente).
-    `valid_pair` = os dois meses presentes e validos. `diff_abs` e `yoy_pct` (=100*diff/prev)
-    so existem se `valid_pair`; `yoy_pct` e NA tambem se prev_cell_days == 0 (diff_abs fica).
+    `prev_cell_days` = `cell_days` of the same cell/series/month in year-1 (NA if absent).
+    `valid_pair` = both months present and valid. `diff_abs` and `yoy_pct` (=100*diff/prev)
+    only exist if `valid_pair`; `yoy_pct` is also NA if prev_cell_days == 0 (diff_abs stays).
     """
     require_columns(monthly, MONTHLY_REQUIRED)
     require_unique(monthly, ["cell", "series", "year", "month"])
@@ -139,9 +139,9 @@ def his08_yoy(monthly: pd.DataFrame, max_unknown_days: int = MAX_UNKNOWN_DAYS) -
     base["_valid"] = valid_mask(base, max_unknown_days).to_numpy()
     base = base[keys + ["cell_days", "_valid"]].astype({"cell_days": "int64", "year": "int64", "month": "int64"})
     prev = base.rename(columns={"cell_days": "prev_cell_days", "_valid": "_prev_valid"})
-    prev["year"] = prev["year"] + 1                                   # a linha de year-1 alinha com a de year
+    prev["year"] = prev["year"] + 1                                   # the year-1 row lines up with the year row
     prev["_prev_valid"] = prev["_prev_valid"].astype("int64")
-    joined = base.merge(prev, on=keys, how="left", indicator=True)    # direita unica: 1 linha por linha de entrada
+    joined = base.merge(prev, on=keys, how="left", indicator=True)    # unique right side: 1 row per input row
     has_prev = (joined["_merge"] == "both").to_numpy()
     prev_value = np.where(has_prev, joined["prev_cell_days"].fillna(0), 0).astype("int64")
     pair = has_prev & (joined["_prev_valid"].fillna(0).to_numpy() == 1) & joined["_valid"].to_numpy()
@@ -158,9 +158,9 @@ def his08_yoy(monthly: pd.DataFrame, max_unknown_days: int = MAX_UNKNOWN_DAYS) -
 
 
 def _theil_sen_rows(x: np.ndarray, y: np.ndarray):
-    """Theil-Sen de cada linha de (x, y): matrizes (grupos x n) com x distintos por linha e n >= 2.
-    Devolve (declive, intercepto, p2.5, p97.5), um vetor por grupo, com as mesmas operacoes numpy
-    do calculo por grupo (mediana e percentis lineares dos declives de todos os pares i<j)."""
+    """Theil-Sen of each row of (x, y): matrices (groups x n) with distinct x per row and n >= 2.
+    Returns (slope, intercept, p2.5, p97.5), one vector per group, with the same numpy operations
+    as the per-group calculation (median and linear percentiles of the slopes of all pairs i<j)."""
     i, j = np.triu_indices(x.shape[1], k=1)
     slopes = (y[:, j] - y[:, i]) / (x[:, j] - x[:, i])
     slope = np.median(slopes, axis=1)
@@ -172,17 +172,17 @@ def _theil_sen_rows(x: np.ndarray, y: np.ndarray):
 
 def his10_trend(annual: pd.DataFrame, max_unknown_days: int = MAX_UNKNOWN_DAYS,
                 min_years: int = MIN_TREND_YEARS) -> pd.DataFrame:
-    """HIS-10: tendencia de Theil-Sen de `cell_days` por ano, por (cell, series).
+    """HIS-10: Theil-Sen trend of `cell_days` per year, per (cell, series).
 
-    Usa so anos validos. x = ano, y = cell_days; declive = mediana dos declives de todos os
-    pares i<j com x distintos; intercept = mediana(y - declive*x). `slope_p025` e `slope_p975`
-    sao os percentis 2,5 e 97,5 (interpolacao linear) dos declives dos pares: sao uma
-    DISPERSAO dos declives, NAO um intervalo de confianca formal.
-    Com menos de `min_years` anos validos a linha existe (n_years, first_year, last_year) mas as
-    quatro estimativas sao NA; sem anos validos, n_years = 0 e o resto NA.
-    Limitacao: o Theil-Sen e O(n^2) por grupo (todos os pares de anos); aqui vetoriza-se ENTRE
-    grupos com o mesmo n (ver docstring do modulo), nao se reduz a complexidade por grupo.
-    Com `min_years < 2` os grupos com 1 so ano valido ficam NA (nao ha pares).
+    Uses only valid years. x = year, y = cell_days; slope = median of the slopes of all
+    pairs i<j with distinct x; intercept = median(y - slope*x). `slope_p025` and `slope_p975`
+    are the 2.5 and 97.5 percentiles (linear interpolation) of the pairwise slopes: they are a
+    SPREAD of the slopes, NOT a formal confidence interval.
+    With fewer than `min_years` valid years the row exists (n_years, first_year, last_year) but the
+    four estimates are NA; with no valid years, n_years = 0 and the rest NA.
+    Limitation: Theil-Sen is O(n^2) per group (all pairs of years); here it is vectorized ACROSS
+    groups with the same n (see the module docstring), which does not reduce the per-group complexity.
+    With `min_years < 2` the groups with a single valid year are NA (there are no pairs).
     """
     require_columns(annual, ANNUAL_REQUIRED)
     require_unique(annual, ["cell", "series", "year"])
@@ -198,12 +198,12 @@ def his10_trend(annual: pd.DataFrame, max_unknown_days: int = MAX_UNKNOWN_DAYS,
     keep = gid >= 0
     work, ok, gid = work[keep], ok[keep], gid[keep]
     n_groups = int(gid.max()) + 1
-    _, first_row = np.unique(gid, return_index=True)                  # uma linha por grupo, em ordem de gid
+    _, first_row = np.unique(gid, return_index=True)                  # one row per group, in gid order
     out = work[["cell", "series"]].iloc[first_row].reset_index(drop=True)
     g = gid[ok]
     year = work["year"].to_numpy(dtype="int64")[ok]
     y = work["cell_days"].to_numpy(dtype="float64")[ok]
-    order = np.lexsort((year, g))                                     # por grupo, anos ascendentes
+    order = np.lexsort((year, g))                                     # per group, ascending years
     g, year, y = g[order], year[order], y[order]
     n = np.bincount(g, minlength=n_groups)
     start = np.cumsum(n) - n

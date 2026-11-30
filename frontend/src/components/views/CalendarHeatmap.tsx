@@ -8,7 +8,7 @@ import type { CalendarEntry } from '../../types'
 const HATCH = 'repeating-linear-gradient(45deg, #161b23 0 3px, #2c333f 3px 5px)'
 
 // Year × month grid (section 6 of the requirements).
-// - colour: count (log classes), relative to the area's peak, or anomaly vs the month mean
+// - color: count (log classes), relative to the area's peak, or anomaly vs the month mean
 // - totals per year on the right, mean per month at the bottom
 // - peak month outlined in white, current month in ember, no-data cells hatched
 // - click a month to show its hotspots on the map

@@ -1,11 +1,11 @@
-"""Testes do ADD-05 (sensibilidade ao filtro de `type`), Lote 5.
+"""ADD-05 tests (sensitivity to the `type` filter), Batch 5.
 
-Valores esperados calculados a mao (ver comentarios). Celulas de 0.1 graus, centros:
-A = (10.05, 20.05), B = (10.15, 20.05), C = (10.25, 20.05) estao em celulas distintas
-(CA < CB < CC como chaves `cell`). Com grid_deg=0.25, A e B caem na mesma celula (ilat 400).
-Colunas da saida: cell, year, instrument, variant, n_eligible, n_cell_days, delta_cell_days_pct.
-A saida leva linhas por celula e, primeiro (cell = -1 < qualquer celula), as linhas globais
-`cell == GLOBAL_CELL` com as contagens somadas e o delta recalculado a partir das somas.
+Expected values computed by hand (see the comments). 0.1-degree cells, centers:
+A = (10.05, 20.05), B = (10.15, 20.05), C = (10.25, 20.05) are in distinct cells
+(CA < CB < CC as `cell` keys). With grid_deg=0.25, A and B fall in the same cell (ilat 400).
+Output columns: cell, year, instrument, variant, n_eligible, n_cell_days, delta_cell_days_pct.
+The output carries per-cell rows and, first (cell = -1 < any cell), the global rows
+`cell == GLOBAL_CELL` with the counts summed and the delta recomputed from the sums.
 """
 import datetime as dt
 import math
@@ -28,7 +28,7 @@ C = {"latitude": 10.25, "longitude": 20.05}
 
 
 def ck(point, grid_deg=0.1):
-    """`cell` (int) de um ponto {latitude, longitude}."""
+    """`cell` (int) of a point {latitude, longitude}."""
     return int(cell_key([point["latitude"]], [point["longitude"]], grid_deg)[0])
 
 
@@ -42,32 +42,32 @@ def row(cell, year, instrument, variant, n_elig, n_cd, delta):
 
 
 def triple(cell, year, instrument, d, nt, t0u):
-    """Linhas das 3 variantes por defeito; cada argumento e (n_eligible, n_cell_days, delta)."""
+    """Rows of the 3 default variants; each argument is (n_eligible, n_cell_days, delta)."""
     return [row(cell, year, instrument, "default", *d),
             row(cell, year, instrument, "no_type_filter", *nt),
             row(cell, year, instrument, "type0_or_unknown", *t0u)]
 
 
 def one_cell(cell, year, instrument, d, nt, t0u):
-    """Uma so celula: as linhas globais (cell = -1) e as da celula tem os mesmos valores."""
+    """A single cell: the global rows (cell = -1) and the cell's rows have the same values."""
     return triple(G, year, instrument, d, nt, t0u) + triple(cell, year, instrument, d, nt, t0u)
 
 
 # --------------------------------------------------------------------------- 1. manual
-# MODIS / 2020. Linhas (celula, dia, type, conf, satelite):
+# MODIS / 2020. Rows (cell, day, type, conf, satellite):
 #  r1 A 01-01 0  h Terra   r2 A 01-01 0  n Aqua    r3 B 01-01 0  h Terra
-#  r4 A 01-02 NA h         r5 B 01-02 1  h         r6 A 01-03 0  l   (fora em todas)
-#  r7 A 01-03 0  NA (fora) r8 C 01-04 2  n         r9 A 01-02 NA n   (mesma celula-dia de r4)
-# default (type 0, n/h):            r1 r2 r3          -> 3 linhas; (A,01-01),(B,01-01) = 2
+#  r4 A 01-02 NA h         r5 B 01-02 1  h         r6 A 01-03 0  l   (out in all of them)
+#  r7 A 01-03 0  NA (out)  r8 C 01-04 2  n         r9 A 01-02 NA n   (same cell-day as r4)
+# default (type 0, n/h):            r1 r2 r3          -> 3 rows; (A,01-01),(B,01-01) = 2
 # no_type_filter (type != NA):      r1 r2 r3 r4 r5 r8 r9 -> 7; (A,01),(B,01),(A,02),(B,02),(C,04) = 5
-# type0_or_unknown (0 ou NA):       r1 r2 r3 r4 r9    -> 5; (A,01),(B,01),(A,02) = 3
-# delta no_type = 100*(5-2)/2 = 150.0 ; delta t0u = 100*(3-2)/2 = 50.0   (linha global)
-# Por celula (linhas, celulas-dia, delta):
+# type0_or_unknown (0 or NA):       r1 r2 r3 r4 r9    -> 5; (A,01),(B,01),(A,02) = 3
+# delta no_type = 100*(5-2)/2 = 150.0 ; delta t0u = 100*(3-2)/2 = 50.0   (global row)
+# Per cell (rows, cell-days, delta):
 #   A: default r1 r2 = 2/1 ; no_type r1 r2 r4 r9 = 4/2 (+100.0) ; t0u r1 r2 r4 r9 = 4/2 (+100.0)
 #   B: default r3 = 1/1 ; no_type r3 r5 = 2/2 (+100.0) ; t0u r3 = 1/1 (0.0)
-#   C: default 0/0 -> delta NA em todas ; no_type r8 = 1/1 ; t0u 0/0
-# Soma das celulas: default 3/2, no_type 7/5, t0u 5/3 = linha global; o delta global (150.0, 50.0) sai das
-# somas e nao da media dos deltas das celulas.
+#   C: default 0/0 -> delta NA in all of them ; no_type r8 = 1/1 ; t0u 0/0
+# Sum of the cells: default 3/2, no_type 7/5, t0u 5/3 = global row; the global delta (150.0, 50.0) comes from the
+# sums and not from the mean of the cells' deltas.
 @pytest.fixture
 def d1():
     return processed_df([
@@ -105,14 +105,14 @@ def test_global_rows_are_sums_of_cell_rows_and_delta_is_recomputed(d1):
     glob = out[out["cell"] == G].set_index(["year", "instrument", "variant"])
     summed = cells.groupby(["year", "instrument", "variant"])[["n_eligible", "n_cell_days"]].sum()
     assert_frame_equal(glob[["n_eligible", "n_cell_days"]].sort_index(), summed.sort_index())
-    # media simples dos deltas das celulas (100, 100; C e NA) = 100 != delta global (150): nao se somam racios
+    # simple mean of the cells' deltas (100, 100; C is NA) = 100 != global delta (150): ratios do not add up
     no_type = cells[cells["variant"] == "no_type_filter"]["delta_cell_days_pct"].dropna()
     assert no_type.mean() == 100.0
     assert glob.loc[(2020, "MODIS", "no_type_filter"), "delta_cell_days_pct"] == 150.0
 
 
 def test_cell_rows_are_sparse_only_cells_with_eligible_rows(d1):
-    # a celula D (10.35) tem so uma linha de confianca baixa: nao aparece
+    # cell D (10.35) only has a low-confidence row: it does not appear
     extra = processed_df([{"latitude": 10.35, "longitude": 20.05, "confidence_class": "l"}])
     out = add05_type_sensitivity(pd.concat([d1, extra], ignore_index=True))
     assert sorted(set(out["cell"])) == [G, CA, CB, CC]
@@ -124,7 +124,7 @@ def test_input_is_not_modified(d1):
     assert_frame_equal(d1, before)
 
 
-# --------------------------------------------------------------------------- 2. vazio
+# --------------------------------------------------------------------------- 2. empty
 def test_empty_input_returns_empty_table_with_columns():
     out = add05_type_sensitivity(processed_df([]))
     assert list(out.columns) == COLS
@@ -137,7 +137,7 @@ def test_empty_input_returns_empty_table_with_columns():
 
 
 def test_input_with_no_eligible_row_in_any_variant_is_empty():
-    # l, NA e (type 0 com conf l) e (type NA com conf l): nenhuma variante os aceita
+    # l, NA and (type 0 with conf l) and (type NA with conf l): no variant accepts them
     df = processed_df([
         {**A, "confidence_class": "l"},
         {**A, "confidence_class": pd.NA},
@@ -153,7 +153,7 @@ def test_input_with_no_eligible_row_in_any_variant_is_empty():
 # --------------------------------------------------------------------------- 3. limites
 @pytest.mark.parametrize("conf", ["l", None])
 def test_low_or_missing_confidence_is_out_of_every_variant(conf):
-    # uma linha valida (type 0, h, celula A) + linhas l/NA de todos os tipos (celula B): so a valida conta
+    # one valid row (type 0, h, cell A) + l/NA rows of every type (cell B): only the valid one counts
     rows = [{**A, "acq_date": "2020-03-03"}]
     for t in (0, 1, 2, 3, pd.NA):
         rows.append({**B, "acq_date": "2020-03-04", "type": t,
@@ -165,7 +165,7 @@ def test_low_or_missing_confidence_is_out_of_every_variant(conf):
 @pytest.mark.parametrize("t", [1, 2, 3])
 def test_types_1_2_3_only_enter_no_type_filter(t):
     out = add05_type_sensitivity(processed_df([{**A, "type": t}]))
-    # default sem celulas-dia => delta NA
+    # default with no cell-days => delta NA
     assert recs(out) == one_cell(CA, 2020, "MODIS", (0, 0, None), (1, 1, None), (0, 0, None))
 
 
@@ -175,8 +175,8 @@ def test_na_type_enters_only_no_type_filter_and_type0_or_unknown():
 
 
 def test_group_only_reached_by_other_variants_and_all_rejected_group_absent():
-    # A (2020): so uma linha com type NA (conf h) => default 0 (delta NA), outras 1/1 (delta NA).
-    # B (2021): so linhas de confianca l => nenhuma linha elegivel em nenhuma variante => nao aparece.
+    # A (2020): only one row with type NA (conf h) => default 0 (delta NA), the others 1/1 (delta NA).
+    # B (2021): only rows with confidence l => no eligible row in any variant => does not appear.
     df = processed_df([
         {**A, "acq_date": "2020-05-05", "type": pd.NA},
         {**B, "acq_date": "2021-05-05", "confidence_class": "l"},
@@ -195,14 +195,14 @@ def test_two_satellites_same_cell_day_count_once_in_cell_days_twice_in_rows():
 
 
 def test_two_detections_same_cell_day_same_satellite():
-    # A (10.05, 20.05) e A' (10.0501, 20.0499) estao na mesma celula 0.1 (ilat 1000, ilon 2000)
+    # A (10.05, 20.05) and A' (10.0501, 20.0499) are in the same 0.1 cell (ilat 1000, ilon 2000)
     df = processed_df([
         {**A},
         {"latitude": 10.0501, "longitude": 20.0499},
         {"latitude": 10.0501, "longitude": 20.0499, "type": pd.NA},
     ])
     out = add05_type_sensitivity(df)
-    # default: 2 linhas, 1 celula-dia; as outras variantes: 3 linhas, 1 celula-dia (delta 0)
+    # default: 2 rows, 1 cell-day; the other variants: 3 rows, 1 cell-day (delta 0)
     assert recs(out) == one_cell(CA, 2020, "MODIS", (2, 1, 0.0), (3, 1, 0.0), (3, 1, 0.0))
 
 
@@ -230,7 +230,7 @@ def test_invalid_dates_and_coordinates_are_ignored():
 
 def test_year_boundary_is_taken_from_acq_date():
     # 2020: r1 (type 0). 2021: r2 (type 0, 01-01), r3 (type NA, 01-02).
-    # 2020: todas 1/1/0.0. 2021: default 1/1; no_type 2/2 -> 100.0; t0u 2/2 -> 100.0
+    # 2020: all 1/1/0.0. 2021: default 1/1; no_type 2/2 -> 100.0; t0u 2/2 -> 100.0
     df = processed_df([
         {**A, "acq_date": "2020-12-31"},
         {**A, "acq_date": "2021-01-01"},
@@ -243,7 +243,7 @@ def test_year_boundary_is_taken_from_acq_date():
 
 
 def test_same_cell_and_day_in_different_years_are_not_merged():
-    # mesma celula, mesmo mes/dia, anos diferentes: cada ano tem a sua celula-dia
+    # same cell, same month/day, different years: each year has its own cell-day
     df = processed_df([{**A, "acq_date": "2020-06-06"}, {**A, "acq_date": "2021-06-06"}])
     out = add05_type_sensitivity(df)
     assert [(r["cell"], r["year"], r["n_cell_days"]) for r in recs(out)] == (
@@ -251,12 +251,12 @@ def test_same_cell_and_day_in_different_years_are_not_merged():
 
 
 def test_multiple_cells_and_instruments_are_independent_and_sorted():
-    # MODIS/2020, celula A: 01-01 type 0 h                          -> 1/1 em todas
-    # VIIRS/2020, celula A: 01-01 type 0 n ; 01-02 type 1 h         -> default 1/1; no_type 2/2 (+100); t0u 1/1
-    # MODIS/2020, celula B: 01-01 type NA n                         -> default 0 (NA); resto 1/1 (NA)
-    # Global MODIS: default 1/1, no_type 2/2 (+100.0), t0u 2/2 (+100.0) (somas das celulas A e B; o delta de A
-    # e 0.0 e o de B e NA, logo o delta global nao e a soma nem a media dos deltas das celulas).
-    # Global VIIRS = celula A. Ordem: cell (-1, A, B), depois year, instrument, variant.
+    # MODIS/2020, cell A: 01-01 type 0 h                            -> 1/1 in all of them
+    # VIIRS/2020, cell A: 01-01 type 0 n ; 01-02 type 1 h           -> default 1/1; no_type 2/2 (+100); t0u 1/1
+    # MODIS/2020, cell B: 01-01 type NA n                           -> default 0 (NA); rest 1/1 (NA)
+    # Global MODIS: default 1/1, no_type 2/2 (+100.0), t0u 2/2 (+100.0) (sums of cells A and B; A's delta
+    # is 0.0 and B's is NA, so the global delta is neither the sum nor the mean of the cells' deltas).
+    # Global VIIRS = cell A. Order: cell (-1, A, B), then year, instrument, variant.
     df = processed_df([
         {**A, "acq_date": "2020-01-01"},
         {**A, "acq_date": "2020-01-01", "instrument": "VIIRS", "satellite": "N20",
@@ -275,7 +275,7 @@ def test_multiple_cells_and_instruments_are_independent_and_sorted():
 
 
 def test_country_column_is_ignored_and_not_required():
-    # dois "paises" na mesma celula-dia = 1 celula-dia (country ja nao e chave); sem a coluna tambem corre
+    # two "countries" on the same cell-day = 1 cell-day (country is no longer a key); it also runs without the column
     df = processed_df([{**A, "country": "ES"}, {**A, "country": "PT", "satellite": "Aqua"}])
     out = add05_type_sensitivity(df)
     assert recs(out) == one_cell(CA, 2020, "MODIS", (2, 1, 0.0), (2, 1, 0.0), (2, 1, 0.0))
@@ -289,7 +289,7 @@ def test_missing_instrument_becomes_unknown_group():
 
 
 def test_grid_deg_is_used():
-    # A e B no mesmo dia: 2 celulas a 0.1 graus (global 2 celulas-dia), 1 a 0.25 graus
+    # A and B on the same day: 2 cells at 0.1 degrees (global 2 cell-days), 1 at 0.25 degrees
     df = processed_df([{**A}, {**B}])
     fine = add05_type_sensitivity(df)
     coarse = add05_type_sensitivity(df, grid_deg=0.25)
@@ -302,24 +302,24 @@ def test_grid_deg_is_used():
 
 
 def test_cells_use_scaled_integers_not_float_division():
-    # floor((-89.9+90)/0.1) em float da 0 (erro); em inteiros e 1. -89.9 -> ilat 1 e -89.95 -> ilat 0:
-    # duas celulas distintas (chaves 1*3600+0 e 0*3600+1800) e 2 celulas-dia no global.
+    # floor((-89.9+90)/0.1) in float gives 0 (wrong); in integers it is 1. -89.9 -> ilat 1 and -89.95 -> ilat 0:
+    # two distinct cells (keys 1*3600+0 and 0*3600+1800) and 2 cell-days in the global row.
     p1, p2 = {"latitude": -89.9, "longitude": 0.05}, {"latitude": -89.95, "longitude": 0.05}
     out = add05_type_sensitivity(processed_df([p1, p2]))
     assert sorted(set(out["cell"]) - {G}) == sorted([ck(p1), ck(p2)]) == [1800, 3600 + 1800]
     assert [r["n_cell_days"] for r in recs(out)] == [2] * 3 + [1] * 6
 
 
-# ------------------------------------------------------------ variantes personalizadas
-# MODIS/2020, celulas A/B, dias de janeiro:
+# ------------------------------------------------------------ custom variants
+# MODIS/2020, cells A/B, January days:
 #  1 A 01-01 t0 h   2 A 01-02 t1 h   3 B 01-02 t2 n   4 B 01-03 t3 h
-#  5 A 01-03 tNA h  6 A 01-03 t2 l (fora em todas)
+#  5 A 01-03 tNA h  6 A 01-03 t2 l (out in all of them)
 # default (0):            {1}       -> A 1/1 ; B 0/0
-# any_known (None,False): {1,2,3,4} -> A {1,2} 2/2 (+100.0) ; B {3,4} 2/2 (NA: default de B e 0)
+# any_known (None,False): {1,2,3,4} -> A {1,2} 2/2 (+100.0) ; B {3,4} 2/2 (NA: B's default is 0)
 # t01 (0,1):              {1,2}     -> A 2/2 (+100.0) ; B 0/0 (NA)
 # types12 (1,2):          {2,3}     -> A {2} 1/1 (0.0) ; B {3} 1/1 (NA)
 # unknown_only ((),True): {5}       -> A 1/1 (0.0) ; B 0/0 (NA)
-# globais (somas): default 1/1 ; any_known 4/4 (+300.0) ; t01 2/2 (+100.0) ; types12 2/2 (+100.0) ; unknown_only 1/1 (0.0)
+# global (sums): default 1/1 ; any_known 4/4 (+300.0) ; t01 2/2 (+100.0) ; types12 2/2 (+100.0) ; unknown_only 1/1 (0.0)
 CUSTOM = {
     "default": {"types": (0,), "include_na_type": False},
     "any_known": {"types": None, "include_na_type": False},
@@ -359,7 +359,7 @@ def test_custom_variants():
 
 
 def test_custom_variants_with_only_default_gives_only_default_rows():
-    # B so tem uma linha type 1, que o default nao aceita: B nao aparece
+    # B only has a type 1 row, which the default does not accept: B does not appear
     out = add05_type_sensitivity(processed_df([{**A}, {**B, "type": 1}]),
                                  variants={"default": {"types": (0,), "include_na_type": False}})
     assert recs(out) == [row(G, 2020, "MODIS", "default", 1, 1, 0.0),
@@ -367,9 +367,9 @@ def test_custom_variants_with_only_default_gives_only_default_rows():
 
 
 def test_custom_default_defines_the_baseline_and_the_default_defaults_are_not_merged():
-    # default personalizado = type 1; variante "t0" = type 0. Linhas: A t0, B t1, C t1.
-    # global: default 2/2 ; t0 1/1 -> delta = 100*(1-2)/2 = -50.0 ; "no_type_filter" nao existe.
-    # A: default 0/0 (delta NA) e t0 1/1 (NA) ; B e C: default 1/1 (0.0) e t0 0/0 (-100.0)
+    # custom default = type 1; variant "t0" = type 0. Rows: A t0, B t1, C t1.
+    # global: default 2/2 ; t0 1/1 -> delta = 100*(1-2)/2 = -50.0 ; "no_type_filter" does not exist.
+    # A: default 0/0 (delta NA) and t0 1/1 (NA) ; B and C: default 1/1 (0.0) and t0 0/0 (-100.0)
     variants = {"default": {"types": (1,), "include_na_type": False},
                 "t0": {"types": (0,), "include_na_type": False}}
     df = processed_df([{**A}, {**B, "type": 1}, {**C, "type": 1}])
@@ -402,13 +402,13 @@ def test_variants_without_default_raises_even_on_empty_input():
                                  "acq_date", "type", "confidence_class"])
 def test_missing_column_raises(col):
     df = processed_df([{**A}]).drop(columns=[col])
-    # `except Exception` + assert: um KeyError (validacao em falta) falha por asserção, nao por erro de execucao
+    # `except Exception` + assert: a KeyError (missing validation) fails on an assertion, not on a runtime error
     try:
         add05_type_sensitivity(df)
     except Exception as exc:  # noqa: BLE001
         assert isinstance(exc, ValueError) and col in str(exc)
     else:
-        pytest.fail("devia levantar ValueError")
+        pytest.fail("should have raised ValueError")
 
 
 def test_satellite_column_is_not_required():
@@ -417,10 +417,10 @@ def test_satellite_column_is_not_required():
     assert recs(out) == one_cell(CA, 2020, "MODIS", (2, 1, 0.0), (2, 1, 0.0), (2, 1, 0.0))
 
 
-# ------------------------------------------------------------------ 4. ordem das linhas
+# ------------------------------------------------------------------ 4. row order
 def random_rows(rng, n):
-    """Linhas aleatorias (semente fixa) numa area pequena, para haver muitas colisoes de
-    celula-dia; inclui datas e coordenadas invalidas, type NA e confiancas l/NA."""
+    """Random rows (fixed seed) in a small area, so that there are many cell-day
+    collisions; includes invalid dates and coordinates, type NA and confidences l/NA."""
     dates = ["2020-12-28", "2020-12-30", "2020-12-31", "2021-01-01", "2021-01-02", "2021-01-03",
              "2020-13-01", "garbage", None]
     rows = []
@@ -453,10 +453,10 @@ def test_row_order_does_not_change_the_result():
     assert_frame_equal(add05_type_sensitivity(df.iloc[::-1]), base)
 
 
-# --------------------------------------------------------- 5. oraculo e invariantes
+# --------------------------------------------------------- 5. oracle and invariants
 def oracle(rows, variants):
-    """Python puro: conjuntos/dicionarios, celula por aritmetica inteira propria (0.1 graus: 3600 colunas).
-    Devolve as linhas por celula e as globais (cell = -1), ordenadas como a funcao."""
+    """Pure Python: sets/dictionaries, cell by its own integer arithmetic (0.1 degrees: 3600 columns).
+    Returns the per-cell rows and the global ones (cell = -1), sorted like the function."""
     def valid_date(s):
         if s is None or s is pd.NA:
             return None
@@ -489,7 +489,7 @@ def oracle(rows, variants):
                 key = (cell(lat, lon), d.year, r["instrument"], name)
                 n_rows[key] = n_rows.get(key, 0) + 1
                 days.setdefault(key, set()).add(d)
-    # contagens globais = soma das celulas (celula-dia = par (celula, dia))
+    # global counts = sum of the cells (cell-day = (cell, day) pair)
     glob_rows, glob_days = {}, {}
     for (c, y, inst, name), n in n_rows.items():
         glob_rows[(y, inst, name)] = glob_rows.get((y, inst, name), 0) + n
@@ -534,7 +534,7 @@ def test_matches_independent_oracle_default_variants(seed):
     out = add05_type_sensitivity(processed_df(rows))
     expected = oracle(rows, DEFAULT_VARIANTS)
     assert len(expected) > 20
-    assert len({e["cell"] for e in expected}) > 3        # varias celulas e a global
+    assert len({e["cell"] for e in expected}) > 3        # several cells and the global one
     _assert_matches(recs(out), expected)
 
 
@@ -566,7 +566,7 @@ def test_global_rows_equal_sum_of_cell_rows_on_random_data():
     summed = cells.groupby(key)[["n_eligible", "n_cell_days"]].sum().reset_index()
     got = glob[key + ["n_eligible", "n_cell_days"]].reset_index(drop=True)
     assert_frame_equal(got, summed.astype(got.dtypes.to_dict()), check_dtype=False)
-    assert glob["cell"].is_monotonic_increasing and out["cell"].iloc[:len(glob)].eq(G).all()   # globais primeiro
-    # a linha global tem sempre contagem de celulas-dia >= a de qualquer das suas celulas
+    assert glob["cell"].is_monotonic_increasing and out["cell"].iloc[:len(glob)].eq(G).all()   # global rows first
+    # the global row always has a cell-day count >= that of any of its cells
     merged = cells.merge(glob, on=key, suffixes=("", "_g"))
     assert (merged["n_cell_days"] <= merged["n_cell_days_g"]).all()
