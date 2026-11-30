@@ -87,19 +87,19 @@ export default function SearchBar() {
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           placeholder={t('search.placeholder')}
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-muted"
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-muted max-sm:text-base"
         />
         {query || place ? (
           <button onClick={clear} aria-label={t('search.clear')} className="rounded-md p-1 text-fg-muted hover:bg-ink-700 hover:text-fg">
             <X size={16} />
           </button>
         ) : (
-          <kbd className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-fg-muted">Ctrl K</kbd>
+          <kbd className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-fg-muted pointer-coarse:hidden">Ctrl K</kbd>
         )}
       </div>
 
       {showList && (
-        <Command.List className="glass absolute top-14 z-30 w-full overflow-hidden rounded-[14px] p-1.5">
+        <Command.List className="glass absolute top-14 z-30 w-full overflow-hidden rounded-[14px] p-1.5 max-sm:w-[calc(100vw-32px)]">
           {loading && <Command.Loading><div className="px-3 py-2.5 text-sm text-fg-muted">{t('search.searching')}</div></Command.Loading>}
           {error && <div className="px-3 py-2.5 text-sm text-ember-300">{error}</div>}
           {!loading && !error && <Command.Empty className="px-3 py-2.5 text-sm text-fg-muted">{t('search.none')}</Command.Empty>}

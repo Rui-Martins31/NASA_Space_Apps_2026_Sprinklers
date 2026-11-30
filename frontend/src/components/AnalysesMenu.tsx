@@ -19,7 +19,7 @@ import clsx from 'clsx'
 import { toast } from 'sonner'
 import { DATA_START, useApp } from '../store'
 import { useT } from '../i18n'
-import { openReport } from '../lib/export'
+import LangSwitch from './LangSwitch'
 import { downloadBlob, downloadCsv, hotspotsFilename, referenceMeans } from '../lib/stats'
 import { fetchFeature, fetchHotspotsCsv, MAX_HOTSPOTS, usingMock } from '../api/client'
 import type { View } from '../types'
@@ -114,6 +114,7 @@ export default function AnalysesMenu() {
     const cal = useApp.getState().calendar
     if (!cal) return win.close()
     const means = referenceMeans(useApp.getState().anomalies, cal).means
+    const { openReport } = await import('../lib/export') // only needed here, keep it out of the first load
     openReport(cal, { title: t('report.title'), place: place.label, radiusKm, dateFrom, dateTo, lang }, calendarScale, DATA_START, means, win, useApp.getState().hotspotTotal)
   }
 
@@ -150,8 +151,8 @@ export default function AnalysesMenu() {
         <DotsNine size={24} weight="bold" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="end" sideOffset={10} className="z-40">
-          <Popover.Popup className="popover-popup glass w-[356px] rounded-[18px] p-2.5 outline-none">
+        <Popover.Positioner side="bottom" align="end" sideOffset={10} collisionPadding={12} className="z-40">
+          <Popover.Popup className="popover-popup glass max-h-[calc(100dvh-88px)] w-[min(356px,calc(100vw-24px))] overflow-y-auto rounded-[18px] p-2.5 outline-none">
             <div className="rounded-[14px] bg-ink-950/50 p-2 ring-1 ring-line">
               <div className="px-2.5 pt-2 pb-1">
                 <Popover.Title className="font-display text-base font-semibold">{t('menu.title')}</Popover.Title>
@@ -170,6 +171,11 @@ export default function AnalysesMenu() {
               {exports.map((it) => (
                 <Tile key={it.id} item={it} disabled={it.id !== 'about' && (!place || (it.id === 'calcsv' && !calendar))} />
               ))}
+            </div>
+            {/* Phones: the language switch lives here instead of the top bar */}
+            <div className="mt-1 flex items-center justify-between border-t border-line px-3 pt-2.5 pb-1 sm:hidden">
+              <span className="text-[11px] uppercase tracking-[0.08em] text-fg-muted">{t('menu.language')}</span>
+              <LangSwitch className="h-9 rounded-[10px] bg-ink-800 p-1" />
             </div>
           </Popover.Popup>
         </Popover.Positioner>

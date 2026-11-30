@@ -1,40 +1,25 @@
+import { lazy, Suspense } from 'react'
 import { Toaster } from 'sonner'
 import { X } from '@phosphor-icons/react'
-import clsx from 'clsx'
 import GlobeMap from './components/GlobeMap'
 import SearchBar from './components/SearchBar'
 import AreaPanel from './components/AreaPanel'
 import AnalysesMenu from './components/AnalysesMenu'
-import ResultsDrawer from './components/ResultsDrawer'
 import ReplayBar from './components/ReplayBar'
 import MapModeToggle from './components/MapModeToggle'
 import { usingMock } from './api/client'
 import { useApp } from './store'
-import { monthName, useT, type Lang } from './i18n'
+import { monthName, useT } from './i18n'
+import LangSwitch from './components/LangSwitch'
 
-// EN / PT switch (W14): changes all text instantly, no reload
-function LangSwitch() {
-  const lang = useApp((s) => s.lang)
-  const setLang = useApp((s) => s.setLang)
-  return (
-    <div className="glass flex h-12 items-center gap-0.5 rounded-[14px] p-1.5" role="radiogroup" aria-label="Language / Idioma">
-      {(['en', 'pt'] as Lang[]).map((l) => (
-        <button
-          key={l}
-          role="radio"
-          aria-checked={lang === l}
-          onClick={() => setLang(l)}
-          className={clsx(
-            'h-full rounded-[9px] px-2.5 font-mono text-xs uppercase transition-colors duration-150',
-            lang === l ? 'bg-ember-500/15 text-ember-300' : 'text-fg-muted hover:text-fg',
-          )}
-        >
-          {l}
-        </button>
-      ))}
-    </div>
-  )
-}
+// The results panel (charts, export, animations) is most of the JavaScript and
+// is not needed until the first analysis, so it loads in its own chunk.
+const loadResultsDrawer = () => import('./components/ResultsDrawer')
+const ResultsDrawer = lazy(loadResultsDrawer)
+// Start fetching it as soon as a place is picked, so it is ready when results open.
+useApp.subscribe((s, prev) => {
+  if (s.place && !prev.place) void loadResultsDrawer()
+})
 
 // Shown when the map is filtered to one month clicked in the calendar (W11 / C8)
 function MonthFilterChip() {
@@ -43,7 +28,7 @@ function MonthFilterChip() {
   const lang = useApp((s) => s.lang)
   if (!win) return null
   return (
-    <div className="glass absolute top-4 left-1/2 z-20 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full pr-1.5 pl-4 text-sm animate-[panel-in_240ms_cubic-bezier(0.23,1,0.32,1)]">
+    <div className="glass absolute top-4 left-1/2 z-20 flex h-10 max-w-[calc(100vw-32px)] -translate-x-1/2 items-center gap-2 rounded-full pr-1.5 pl-4 text-sm whitespace-nowrap max-sm:top-[124px] animate-[panel-in_240ms_cubic-bezier(0.23,1,0.32,1)]">
       <span className="size-2 rounded-full bg-ember-500" />
       {t('filter.showing', { month: `${monthName(win.month, lang, 'long')} ${win.year}` })}
       <button
@@ -71,8 +56,9 @@ export default function App() {
     <main className="relative h-full w-full overflow-hidden bg-ink-950">
       <GlobeMap />
 
-      {/* Left column: search + area panel */}
-      <div className="pointer-events-none absolute top-4 left-4 z-30 flex w-[min(380px,calc(100vw-32px))] flex-col">
+      {/* Left column: search + area panel. On phones the search shares the top row
+          with the menu button (48px + 12px gap), and the area panel becomes a bottom sheet. */}
+      <div className="pointer-events-none absolute top-4 left-4 z-30 flex w-[min(380px,calc(100vw-32px))] flex-col max-sm:w-[calc(100vw-92px)]">
         <div className="pointer-events-auto">
           <SearchBar />
         </div>
@@ -91,22 +77,24 @@ export default function App() {
           <span className="text-xs text-fg-muted">{t('brand.sub')}</span>
           {usingMock && <span className="rounded-[6px] bg-ink-700 px-1.5 py-0.5 font-mono text-[10px] text-fg-muted">{t('mock')}</span>}
         </div>
-        <LangSwitch />
+        <LangSwitch className="glass h-12 rounded-[14px] p-1.5 max-sm:hidden" />
         <AnalysesMenu />
       </div>
 
       {/* First-visit hint */}
       {!place && (
-        <div className="pointer-events-none absolute bottom-10 left-1/2 z-10 -translate-x-1/2 text-center">
-          <p className="font-display text-2xl font-medium tracking-tight">{t('hero.title')}</p>
+        <div className="pointer-events-none absolute bottom-10 left-1/2 z-10 w-[calc(100vw-32px)] max-w-xl -translate-x-1/2 text-center max-sm:bottom-[calc(24px+env(safe-area-inset-bottom))]">
+          <p className="font-display text-2xl font-medium tracking-tight max-sm:text-xl">{t('hero.title')}</p>
           <p className="mt-1.5 text-sm text-fg-muted">{t('hero.sub')}</p>
         </div>
       )}
 
       <MapModeToggle />
       <ReplayBar />
-      <ResultsDrawer />
-      <Toaster theme="dark" position="top-center" offset={64} toastOptions={{ style: { fontFamily: 'IBM Plex Sans', background: '#0d1117' } }} />
+      <Suspense fallback={null}>
+        <ResultsDrawer />
+      </Suspense>
+      <Toaster theme="dark" position="top-center" offset={64} mobileOffset={{ top: 76, left: 16, right: 16 }} toastOptions={{ style: { fontFamily: 'IBM Plex Sans', background: '#0d1117' } }} />
     </main>
   )
 }

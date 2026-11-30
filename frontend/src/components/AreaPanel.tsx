@@ -1,6 +1,6 @@
 import { Slider } from '@base-ui/react/slider'
 import NumberFlow from '@number-flow/react'
-import { ArrowRight, CircleNotch, Info } from '@phosphor-icons/react'
+import { ArrowRight, CaretDown, CircleNotch, Info } from '@phosphor-icons/react'
 import clsx from 'clsx'
 import { useEffect, useState, type ReactNode } from 'react'
 import { DATA_END, DATA_START, useApp } from '../store'
@@ -8,6 +8,7 @@ import DatePicker from './DatePicker'
 import EmptyState, { totalHotspots } from './EmptyState'
 import { currentVsMean, fmt, referenceMeans, summary } from '../lib/stats'
 import { monthName, useT, type TKey } from '../i18n'
+import { useIsPhone } from '../lib/responsive'
 
 const RADII = [5, 25, 50, 100, 150, 300]
 
@@ -67,7 +68,7 @@ function RadiusInput({ value, onChange, label }: { value: number; onChange: (km:
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         aria-label={label}
-        className="w-14 rounded-[6px] bg-ink-800 px-1.5 py-0.5 text-right ring-1 ring-line outline-none focus:ring-ember-500/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        className="w-14 rounded-[6px] bg-ink-800 px-1.5 py-0.5 text-right ring-1 max-sm:text-base ring-line outline-none focus:ring-ember-500/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
       km
     </label>
@@ -85,31 +86,63 @@ function Card({ label, children, sub }: { label: ReactNode; children: ReactNode;
 
 export default function AreaPanel() {
   const t = useT()
-  const { place, radiusKm, dateFrom, dateTo, status, calendar, anomalies, lang, hotspotTotal, hotspotTotalStatus } = useApp()
-  const { setRadius, setDates, analyze } = useApp.getState()
+  const { place, radiusKm, dateFrom, dateTo, status, calendar, anomalies, lang, hotspotTotal, hotspotTotalStatus, view, replayTime, panelCollapsed } =
+    useApp()
+  const { setRadius, setDates, analyze, setPanelCollapsed } = useApp.getState()
+  const isPhone = useIsPhone()
   if (!place) return null
+  const collapsed = isPhone && panelCollapsed
+  // Phones: the results panel and the replay take the whole screen, so the sheet steps aside.
+  const phoneHidden = view !== null || replayTime !== null
+  // Phones: a folded sheet shows only its header; everything below gets this class.
+  const fold = collapsed && 'max-sm:hidden'
 
   const empty = status === 'ready' && totalHotspots(calendar) === 0
   const kpi = calendar && !empty ? currentVsMean(calendar, dateTo, referenceMeans(anomalies, calendar).means) : null
   const sum = calendar && !empty ? summary(calendar) : null
 
   return (
-    <section className="glass mt-3 flex max-h-[calc(100vh-96px)] flex-col overflow-y-auto rounded-[14px] animate-[panel-in_240ms_cubic-bezier(0.23,1,0.32,1)]">
-      {/* Header */}
-      <div className="px-5 pt-5 pb-4">
-        <h1 className="font-display text-[22px] leading-tight font-semibold tracking-tight">{place.label}</h1>
-        <p className="mt-1 text-[13px] text-fg-muted">
-          {place.detail && <>{place.detail} · </>}
-          <span className="font-mono">
-            {Math.abs(place.lat).toFixed(2)}° {place.lat >= 0 ? 'N' : 'S'}, {Math.abs(place.lon).toFixed(2)}° {place.lon >= 0 ? 'E' : 'W'}
+    <section
+      data-area-panel
+      className={clsx(
+        'glass flex flex-col overflow-y-auto overscroll-contain animate-[panel-in_240ms_cubic-bezier(0.23,1,0.32,1)]',
+        'sm:mt-3 sm:max-h-[calc(100dvh-96px)] sm:rounded-[14px]',
+        // phone: bottom sheet over the lower part of the map
+        'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[55dvh] max-sm:rounded-t-[18px] max-sm:pb-[env(safe-area-inset-bottom)]',
+        phoneHidden && 'max-sm:hidden',
+      )}
+    >
+      {/* Header. On phones it is also the handle that folds the sheet. */}
+      <div
+        onClick={isPhone ? () => setPanelCollapsed(!collapsed) : undefined}
+        className="relative px-5 pt-5 pb-4 max-sm:cursor-pointer max-sm:pt-4 max-sm:pb-3"
+      >
+        <span className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-fg/20 sm:hidden" />
+        <span className="flex items-start justify-between gap-3">
+          <span className="min-w-0">
+            <h1 className="truncate font-display text-[22px] leading-tight font-semibold tracking-tight max-sm:text-lg">{place.label}</h1>
+            <p className="mt-1 truncate text-[13px] text-fg-muted">
+              {place.detail && <>{place.detail} · </>}
+              <span className="font-mono">
+                {Math.abs(place.lat).toFixed(2)}° {place.lat >= 0 ? 'N' : 'S'}, {Math.abs(place.lon).toFixed(2)}° {place.lon >= 0 ? 'E' : 'W'}
+              </span>
+            </p>
           </span>
-        </p>
+          <button
+            type="button"
+            aria-expanded={!collapsed}
+            aria-label={t(collapsed ? 'panel.expand' : 'panel.collapse')}
+            className="-mr-1.5 grid size-8 shrink-0 place-items-center rounded-md text-fg-muted hover:bg-ink-700 hover:text-fg sm:hidden"
+          >
+            <CaretDown size={18} className={clsx('transition-transform duration-200', collapsed && 'rotate-180')} />
+          </button>
+        </span>
       </div>
 
-      <div className="h-px bg-line" />
+      <div className={clsx('h-px bg-line', fold)} />
 
       {/* Radius */}
-      <div className="px-5 pt-4">
+      <div className={clsx('px-5 pt-4', fold)}>
         <Label right={<RadiusInput value={radiusKm} onChange={setRadius} label={t('panel.radiusAria')} />}>{t('panel.radius')}</Label>
         <Slider.Root value={radiusKm} onValueChange={(v) => setRadius(v as number)} min={1} max={500} step={1}>
           <Slider.Control className="flex h-6 w-full touch-none items-center select-none">
@@ -132,7 +165,7 @@ export default function AreaPanel() {
       </div>
 
       {/* Dates */}
-      <div className="px-5 pt-5">
+      <div className={clsx('px-5 pt-5', fold)}>
         <Label>{t('panel.period')}</Label>
         <div className="grid grid-cols-2 gap-2">
           <DatePicker label={t('panel.from')} value={dateFrom} min={DATA_START} max={dateTo} onChange={(v) => setDates(v, dateTo)} />
@@ -148,7 +181,8 @@ export default function AreaPanel() {
       </div>
 
       {/* Action */}
-      <div className="px-5 pt-5 pb-5">
+      {/* Phones: pinned to the bottom of the sheet so the main action is always in reach */}
+      <div className={clsx('px-5 pt-5 pb-5 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:bg-ink-900 max-sm:py-3', fold)}>
         <button
           onClick={analyze}
           disabled={status === 'loading' || dateFrom > dateTo}
@@ -168,14 +202,14 @@ export default function AreaPanel() {
       </div>
 
       {/* Quick results */}
-      {empty && (
+      {empty && !collapsed && (
         <>
           <div className="h-px bg-line" />
           <EmptyState compact />
         </>
       )}
 
-      {kpi && sum && (
+      {kpi && sum && !collapsed && (
         <>
           <div className="h-px bg-line" />
           {/* Summary cards (W5): consistent with the calendar */}
@@ -223,7 +257,7 @@ export default function AreaPanel() {
         </>
       )}
 
-      <div className="mx-5 mb-5 flex gap-2 rounded-[10px] bg-ink-800 p-3 text-xs leading-relaxed text-fg-muted ring-1 ring-line">
+      <div className="mx-5 mb-5 flex gap-2 rounded-[10px] max-sm:hidden bg-ink-800 p-3 text-xs leading-relaxed text-fg-muted ring-1 ring-line">
         <Info size={16} className="mt-px shrink-0" />
         <span>
           {t('panel.info')}

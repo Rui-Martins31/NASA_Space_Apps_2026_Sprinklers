@@ -42,6 +42,22 @@ Data colors: the calendar uses **cividis**, which is color-blind safe and does n
 - Animate only `transform` and `opacity`.
 - Only animate what explains a change (a panel opening, a number updating). No fade-in on everything.
 - Respect `prefers-reduced-motion`.
+- The map must be able to go idle: no per-frame map animation. The globe spins once on load, then only redraws when something changes. Data-driven paint properties and filters re-tile the whole source in MapLibre, so never change them every frame (the replay updates them about 12 times a second).
+
+## Phone layout (below 640px, Tailwind `sm`)
+
+Use `max-sm:` classes, or `useIsPhone()` from `src/lib/responsive.ts` when code needs it.
+
+- Top bar: search plus the menu button. The language switch moves into the menu.
+- The map switches (Map / Satellite / 3D) and the attribution (i) sit under the top bar. The zoom buttons are hidden, since pinch replaces them.
+- The area panel is a bottom sheet that folds to its header. Its main button stays pinned to the bottom of the sheet.
+- The results panel is a full-width sheet below the top bar. While it is open, or a replay runs, the area sheet steps aside.
+- No hover on touch: the first tap on a calendar month shows its numbers, and a second tap shows it on the map.
+- Inputs and selects use 16px text on phones, otherwise iOS Safari zooms the page when they are focused.
+
+## Performance and lite mode
+
+`src/lib/perf.ts` checks the GPU once at startup. On weak or software-rendered GPUs it turns on lite mode: the map renders at 1x pixel ratio, 3D terrain starts off, and `.glass` panels lose the backdrop blur and become near-solid (`.lite .glass` in `src/index.css`). The blur over a live WebGL map is the most expensive effect outside Safari. To force a mode, add `?lite=1` or `?lite=0` to the URL (this is remembered); `?lite=auto` goes back to detection.
 
 ## Components: use the library, do not hand-roll
 

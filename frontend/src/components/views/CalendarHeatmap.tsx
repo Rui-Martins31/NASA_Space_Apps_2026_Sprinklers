@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { calendarScale, fmt, monthFraction, referenceMeans, summary, yearTotals } from '../../lib/stats'
 import { DATA_START, useApp, type CalendarScale } from '../../store'
 import { monthName, useT } from '../../i18n'
+import { useIsPhone } from '../../lib/responsive'
 import type { CalendarEntry } from '../../types'
 
 const HATCH = 'repeating-linear-gradient(45deg, #161b23 0 3px, #2c333f 3px 5px)'
@@ -21,6 +22,10 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
   const filtered = useApp((s) => s.hotspotWindow)
   const anomalies = useApp((s) => s.anomalies)
   const [hover, setHover] = useState<CalendarEntry | null>(null)
+  // Phones have no hover and the panel covers the map: the first tap shows the
+  // month's numbers, a second tap on the same month shows it on the map.
+  const isPhone = useIsPhone()
+  const [armed, setArmed] = useState<CalendarEntry | null>(null)
 
   const { years, byKey, totals, means, scale, peak, last, peakYear } = useMemo(() => {
     const byKey = new Map(calendar.map((c) => [`${c.year}-${c.month}`, c]))
@@ -57,6 +62,20 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
     useApp.getState().loadHotspots({ from, to: to > dateTo ? dateTo : to, year: c.year, month: c.month })
   }
 
+  function tap(c: CalendarEntry) {
+    if (isPhone && armed !== c) {
+      setArmed(c)
+      setHover(c)
+      return
+    }
+    showOnMap(c)
+    if (isPhone) {
+      // give the map the screen: close the results and fold the area sheet
+      useApp.getState().openView(null)
+      useApp.getState().setPanelCollapsed(true)
+    }
+  }
+
   const legend = [...(scale.zero ? [scale.zero] : []), ...scale.classes]
 
   return (
@@ -91,6 +110,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
                 {monthName(info.month, lang, 'long')} {info.year}
                 {info === last && !hover && ` · ${t('cal.latest')}`}
               </div>
+              {isPhone && armed && armed === hover && <div className="text-[11px] text-ember-300">{t('cal.tapAgain')}</div>}
               <div className="font-mono text-xl">
                 {fmt(info.count)} <span className="text-sm text-fg-muted">{t('hotspots')}</span>
               </div>
@@ -115,7 +135,11 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
         <div />
         {Array.from({ length: 12 }, (_, i) => (
           <div key={i} className="pb-1 text-center text-[10.5px] text-fg-muted">
-            {monthName(i + 1, lang)}
+            {/* very narrow phones: one letter per month, short names do not fit */}
+            <span className="max-[379.98px]:hidden">{monthName(i + 1, lang)}</span>
+            <span className="hidden max-[379.98px]:inline" aria-hidden>
+              {monthName(i + 1, lang, 'narrow')}
+            </span>
           </div>
         ))}
         <div className="pb-1 text-right text-[10.5px] text-fg-muted">{t('cal.total')}</div>
@@ -133,7 +157,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
                 return (
                   <div
                     key={i}
-                    className="h-[15px] rounded-[3px]"
+                    className="h-[15px] rounded-[3px] max-sm:h-5"
                     style={beforeRecord ? { background: HATCH } : undefined}
                     title={beforeRecord ? t('cal.noData') : undefined}
                   />
@@ -149,10 +173,10 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
                   key={i}
                   onMouseEnter={() => setHover(c)}
                   onFocus={() => setHover(c)}
-                  onClick={() => showOnMap(c)}
+                  onClick={() => tap(c)}
                   aria-label={`${monthName(m, lang, 'long')} ${y}: ${c.count} ${t('hotspots')}`}
                   className={clsx(
-                    'relative h-[15px] rounded-[3px] outline-none transition-[box-shadow] duration-100',
+                    'relative h-[15px] rounded-[3px] outline-none max-sm:h-5 transition-[box-shadow] duration-100',
                     (hover === c || isFiltered) && 'ring-2 ring-fg',
                     isPeak && hover !== c && !isFiltered && 'ring-2 ring-fg/90 ring-offset-1 ring-offset-ink-900',
                     isLast && hover !== c && !isPeak && 'ring-2 ring-ember-500',

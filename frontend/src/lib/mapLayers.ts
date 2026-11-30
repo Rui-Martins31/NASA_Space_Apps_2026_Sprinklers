@@ -1,11 +1,8 @@
 // Extra map layers on top of the CARTO basemap: terrain, hillshade,
-// 3D buildings, satellite imagery, and the (animated) hotspots.
+// 3D buildings, satellite imagery, and the hotspots.
 import type * as maplibregl from 'maplibre-gl'
-import { addFlameImages } from './flames'
 
 export const EMBER = '#ff6b1a'
-/** From this zoom on, hotspots are drawn as animated flames instead of dots. */
-export const FLAME_MINZOOM = 9
 
 // Elevation tiles (Terrarium encoding), free on AWS Open Data, no key.
 const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
@@ -108,9 +105,21 @@ export function setTerrain(map: maplibregl.Map, on: boolean) {
   map.setLayoutProperty('buildings-3d', 'visibility', on ? 'visible' : 'none')
 }
 
+// Hotspots are drawn with static styles: no per-frame animation.
+// Changing a data-driven paint property or filter makes MapLibre re-tile the
+// whole GeoJSON source, so these only change when the replay moves.
+
+/** Glow radius by zoom, larger for "hot" hotspots. */
+function glowRadius(hot: maplibregl.ExpressionSpecification): maplibregl.ExpressionSpecification {
+  return ['interpolate', ['linear'], ['zoom'], 3, ['case', hot, 4.5, 3], 10, ['case', hot, 13, 8], 15, ['case', hot, 22, 14]]
+}
+/** Outside a replay, "hot" means detected in the last 7 days of the period. */
+const RECENT: maplibregl.ExpressionSpecification = ['==', ['get', 'recent'], true]
+const GLOW_OPACITY = (hot: maplibregl.ExpressionSpecification): maplibregl.ExpressionSpecification => ['case', hot, 0.55, 0.28]
+
 export function addHotspotLayers(map: maplibregl.Map) {
   map.addSource('hotspots', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-  // soft glow underneath (this is the part that flickers), sharp core on top
+  // soft glow underneath, sharp core on top
   map.addLayer({
     id: 'hotspots-glow',
     type: 'circle',
@@ -119,6 +128,8 @@ export function addHotspotLayers(map: maplibregl.Map) {
       'circle-color': EMBER,
       'circle-blur': 1,
       'circle-pitch-alignment': 'map',
+      'circle-radius': glowRadius(RECENT),
+      'circle-opacity': GLOW_OPACITY(RECENT),
     },
   })
   map.addLayer({
@@ -131,88 +142,33 @@ export function addHotspotLayers(map: maplibregl.Map) {
       'circle-pitch-alignment': 'map',
     },
   })
-  // Close up: animated flames standing upright, even when the map is tilted
-  addFlameImages(map)
-  map.addLayer({
-    id: 'hotspots-flame',
-    type: 'symbol',
-    source: 'hotspots',
-    minzoom: FLAME_MINZOOM - 0.5,
-    layout: {
-      'icon-image': ['concat', 'flame-', ['to-string', ['get', 'variant']]],
-      'icon-size': ['interpolate', ['linear'], ['zoom'], FLAME_MINZOOM - 0.5, 0.35, 12, 0.7, 15, 1.1],
-      'icon-anchor': 'bottom',
-      'icon-allow-overlap': true,
-      'icon-ignore-placement': true,
-      'icon-pitch-alignment': 'viewport',
-      'icon-rotation-alignment': 'viewport',
-    },
-    paint: { 'icon-opacity': 0 },
-  })
 }
 
 /**
- * Fire animation, updated every frame with a new `phase`.
- * Each hotspot has its own random `seed`, so they do not all pulse together.
- * "Hot" hotspots (last 7 days, or burning at the current replay moment)
- * flicker strongly; older ones only breathe gently.
- *
- * During a replay, hotspots appear at their date and fade over `fadeMs`.
+ * Replay: show only hotspots detected up to `replayTime`; each one appears at
+ * full strength and fades over `fadeMs`. `replayTime === null` restores the
+ * normal view. Each call re-tiles the hotspot source, so callers keep it to a
+ * few times per second.
  */
-export function updateFireAnimation(map: maplibregl.Map, phase: number, replayTime: number | null, fadeMs: number) {
+export function setHotspotReplay(map: maplibregl.Map, replayTime: number | null, fadeMs: number) {
   if (!map.getLayer('hotspots-glow')) return
+  const layers = ['hotspots-glow', 'hotspots-dot']
 
-  const age = replayTime === null ? null : (['-', replayTime, ['get', 'ts']] as maplibregl.ExpressionSpecification)
-  const hot: maplibregl.ExpressionSpecification =
-    age === null ? ['==', ['get', 'recent'], true] : ['<', age, fadeMs * 0.25]
+  if (replayTime === null) {
+    map.setPaintProperty('hotspots-glow', 'circle-radius', glowRadius(RECENT))
+    map.setPaintProperty('hotspots-glow', 'circle-opacity', GLOW_OPACITY(RECENT))
+    map.setPaintProperty('hotspots-dot', 'circle-opacity', 1)
+    for (const id of layers) map.setFilter(id, null)
+    return
+  }
 
-  // two sine waves at different speeds look more like a flame than one
-  const wave: maplibregl.ExpressionSpecification = [
-    '+',
-    ['*', 0.6, ['sin', ['+', phase * 2.3, ['get', 'seed']]]],
-    ['*', 0.4, ['sin', ['+', phase * 5.1, ['*', 2, ['get', 'seed']]]]],
-  ]
-  const flicker: maplibregl.ExpressionSpecification = ['+', 1, ['*', ['case', hot, 0.45, 0.1], wave]]
+  const age: maplibregl.ExpressionSpecification = ['-', replayTime, ['get', 'ts']]
+  const hot: maplibregl.ExpressionSpecification = ['<', age, fadeMs * 0.25]
+  // fully visible when it starts, fading out as it gets older
+  const fade: maplibregl.ExpressionSpecification = ['interpolate', ['linear'], age, 0, 1, fadeMs, 0.12]
 
-  // replay: fully visible when it starts, fading out as it gets older
-  const fade: maplibregl.ExpressionSpecification | number =
-    age === null ? 1 : ['interpolate', ['linear'], age, 0, 1, fadeMs, 0.12]
-
-  map.setPaintProperty('hotspots-glow', 'circle-radius', [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    3,
-    ['*', ['case', hot, 4.5, 3], flicker],
-    10,
-    ['*', ['case', hot, 13, 8], flicker],
-    15,
-    ['*', ['case', hot, 22, 14], flicker],
-  ])
-  map.setPaintProperty('hotspots-glow', 'circle-opacity', ['*', fade, ['case', hot, ['*', 0.55, flicker], 0.28]])
-  // dots fade out as the flames fade in
-  map.setPaintProperty('hotspots-dot', 'circle-opacity', [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    FLAME_MINZOOM - 0.5,
-    fade,
-    FLAME_MINZOOM + 0.5,
-    0,
-  ])
-  // flames: full for active fires, faint embers for old ones
-  map.setPaintProperty('hotspots-flame', 'icon-opacity', [
-    'interpolate',
-    ['linear'],
-    ['zoom'],
-    FLAME_MINZOOM - 0.5,
-    0,
-    FLAME_MINZOOM + 0.5,
-    ['*', fade, ['case', hot, 1, 0.35]],
-  ])
-
-  const filter: maplibregl.FilterSpecification | null = replayTime === null ? null : ['<=', ['get', 'ts'], replayTime]
-  map.setFilter('hotspots-glow', filter)
-  map.setFilter('hotspots-dot', filter)
-  map.setFilter('hotspots-flame', filter)
+  map.setPaintProperty('hotspots-glow', 'circle-radius', glowRadius(hot))
+  map.setPaintProperty('hotspots-glow', 'circle-opacity', ['*', fade, GLOW_OPACITY(hot)])
+  map.setPaintProperty('hotspots-dot', 'circle-opacity', fade)
+  for (const id of layers) map.setFilter(id, ['<=', ['get', 'ts'], replayTime])
 }

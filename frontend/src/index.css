@@ -52,6 +52,14 @@ body {
     0 12px 40px rgb(0 0 0 / 0.45);
 }
 
+/* Lite mode (weak hardware, see src/lib/perf.ts): blurring the live map behind
+   every panel is the most expensive effect, so use a near-solid panel instead. */
+.lite .glass {
+  background: rgb(13 17 23 / 0.95);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Native date inputs, matched to the theme */
 input[type="date"] {
   color-scheme: dark;
@@ -92,6 +100,21 @@ input[type="date"] {
 }
 .maplibregl-ctrl-attrib a {
   color: var(--color-fg-muted) !important;
+}
+
+/* Phones: pinch and two-finger gestures replace the zoom/compass buttons, and the
+   attribution moves up under the top bar so the bottom sheet never hides it. */
+@media (max-width: 639.98px) {
+  .maplibregl-ctrl-bottom-left .maplibregl-ctrl-group {
+    display: none;
+  }
+  .maplibregl-ctrl-bottom-right {
+    top: 76px;
+    bottom: auto;
+  }
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    margin: 0 16px 0 0;
+  }
 }
 
 /* cmdk list */

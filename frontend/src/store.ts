@@ -6,6 +6,7 @@ import { countHotspots, fetchFeature } from './api/client'
 import { translate, type Lang } from './i18n'
 import { fetchMetric, MetricMissing, type MetricResponse } from './api/metrics'
 import { DEFAULT_SELECTION } from './lib/metricsCatalog'
+import { LITE } from './lib/perf'
 import type { AnomalyEntry, AreaQuery, CalendarEntry, Hotspot, Place, View } from './types'
 
 /** First day of the satellite record (MODIS Terra). */
@@ -68,6 +69,7 @@ interface AppState {
   hotspotWindow: HotspotWindow | null
 
   view: View | null // which result panel is open
+  panelCollapsed: boolean // phone layout: area panel folded down to its header
   calendarScale: CalendarScale
 
   metricSelection: string[] // metric codes the user wants to see
@@ -84,6 +86,7 @@ interface AppState {
   setRadius: (km: number) => void
   setDates: (from: string, to: string) => void
   openView: (v: View | null) => void
+  setPanelCollapsed: (collapsed: boolean) => void
   setCalendarScale: (s: CalendarScale) => void
   analyze: () => Promise<void>
   loadHotspots: (window?: HotspotWindow) => Promise<void>
@@ -125,13 +128,14 @@ export const useApp = create<AppState>((set, get) => ({
   hotspotsLoading: false,
   hotspotWindow: null,
   view: null,
+  panelCollapsed: false,
   calendarScale: 'absolute',
   metricSelection: initialMetrics(),
   metricResults: {},
   metricsFor: '',
 
   basemap: 'dark',
-  terrain3d: true,
+  terrain3d: !LITE, // 3D terrain is the heaviest map feature: off by default on weak hardware
   replayTime: null,
   replayPlaying: false,
 
@@ -145,13 +149,15 @@ export const useApp = create<AppState>((set, get) => ({
     set({ lang })
   },
   // A new place or new parameters make old results stale.
-  setPlace: (place) => set({ place, status: 'idle', calendar: null, anomalies: null, view: null, ...noHotspots, ...noTotal }),
+  setPlace: (place) =>
+    set({ place, status: 'idle', calendar: null, anomalies: null, view: null, panelCollapsed: false, ...noHotspots, ...noTotal }),
   setRadius: (radiusKm) => set({ radiusKm, status: 'idle', ...noHotspots, ...noTotal }),
   setDates: (dateFrom, dateTo) => set({ dateFrom, dateTo, status: 'idle', ...noHotspots, ...noTotal }),
   setBasemap: (basemap) => set({ basemap }),
   setTerrain3d: (terrain3d) => set({ terrain3d }),
   setReplay: (replayTime, playing) => set({ replayTime, replayPlaying: playing ?? (replayTime !== null && get().replayPlaying) }),
   openView: (view) => set({ view }),
+  setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
   setCalendarScale: (calendarScale) => set({ calendarScale }),
   clearHotspots: () => set(noHotspots),
   setMetricSelection: (metricSelection) => {

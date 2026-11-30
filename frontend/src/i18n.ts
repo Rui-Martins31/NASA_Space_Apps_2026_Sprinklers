@@ -26,6 +26,8 @@ const en = {
   // area panel
   'panel.radius': 'Radius',
   'panel.radiusAria': 'Radius in km',
+  'panel.expand': 'Show area settings',
+  'panel.collapse': 'Hide area settings',
   'panel.period': 'Period',
   'panel.from': 'From',
   'panel.to': 'To',
@@ -69,6 +71,7 @@ const en = {
   // analyses menu
   'menu.aria': 'Analyses',
   'menu.title': 'Analyze this area',
+  'menu.language': 'Language',
   'menu.searchFirst': 'Search a place first',
   'menu.calendar': 'Burning calendar',
   'menu.trend': 'Trend & anomalies',
@@ -106,6 +109,7 @@ const en = {
 
   // calendar
   'cal.latest': 'latest',
+  'cal.tapAgain': 'Tap again to see this month on the map',
   'cal.vsMean': 'vs mean {month}',
   'cal.toDate': 'to date',
   'cal.scale': 'Scale',
@@ -223,6 +227,8 @@ const pt: Record<TKey, string> = {
 
   'panel.radius': 'Raio',
   'panel.radiusAria': 'Raio em km',
+  'panel.expand': 'Mostrar definições da área',
+  'panel.collapse': 'Esconder definições da área',
   'panel.period': 'Período',
   'panel.from': 'De',
   'panel.to': 'Até',
@@ -263,6 +269,7 @@ const pt: Record<TKey, string> = {
 
   'menu.aria': 'Análises',
   'menu.title': 'Analisar esta área',
+  'menu.language': 'Idioma',
   'menu.searchFirst': 'Pesquise primeiro um local',
   'menu.calendar': 'Calendário de queimadas',
   'menu.trend': 'Tendência e anomalias',
@@ -298,6 +305,7 @@ const pt: Record<TKey, string> = {
   'export.saveAs': 'Descarregar este gráfico',
 
   'cal.latest': 'mais recente',
+  'cal.tapAgain': 'Toque de novo para ver este mês no mapa',
   'cal.vsMean': 'vs média de {month}',
   'cal.toDate': 'até à data',
   'cal.scale': 'Escala',
@@ -408,6 +416,6 @@ function cap(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 /** Month name, i = 1..12 */
-export function monthName(i: number, lang: Lang, style: 'short' | 'long' = 'short') {
+export function monthName(i: number, lang: Lang, style: 'narrow' | 'short' | 'long' = 'short') {
   return cap(new Intl.DateTimeFormat(lang === 'pt' ? 'pt-PT' : 'en-US', { month: style, timeZone: 'UTC' }).format(new Date(Date.UTC(2020, i - 1, 15))))
 }

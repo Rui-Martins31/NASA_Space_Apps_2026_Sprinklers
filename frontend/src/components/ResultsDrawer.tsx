@@ -12,6 +12,7 @@ import { METRICS, metricName } from '../lib/metricsCatalog'
 import { downloadCsv, referenceMeans, slug } from '../lib/stats'
 import { calendarSvg, chartFromDom, downloadPng, downloadSvg, exportFilename, frameSvg, type ExportMeta } from '../lib/export'
 import type { View } from '../types'
+import { useIsPhone } from '../lib/responsive'
 
 const TITLE: Record<View, TKey> = {
   calendar: 'view.calendar',
@@ -29,6 +30,9 @@ export default function ResultsDrawer() {
   const { view, status, calendar, place, radiusKm, dateFrom, dateTo, lang, calendarScale } = useApp()
   const { openView } = useApp.getState()
   const bodyRef = useRef<HTMLDivElement>(null)
+  // Phones: a sheet that slides up from the bottom instead of in from the right
+  const isPhone = useIsPhone()
+  const offscreen = isPhone ? { opacity: 0, y: 32 } : { opacity: 0, x: 24 }
 
   // Escape closes the panel
   useEffect(() => {
@@ -106,13 +110,18 @@ export default function ResultsDrawer() {
           key="results"
           role="region"
           aria-label={t(TITLE[view])}
-          initial={{ opacity: 0, x: 24 }}
-          animate={{ opacity: 1, x: 0, transition: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
-          exit={{ opacity: 0, x: 24, transition: { duration: 0.15, ease: 'easeIn' } }}
-          className="glass fixed top-20 right-4 bottom-4 z-20 flex w-[min(600px,calc(100vw-32px))] flex-col rounded-[14px]"
+          initial={offscreen}
+          animate={{ opacity: 1, x: 0, y: 0, transition: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
+          exit={{ ...offscreen, transition: { duration: 0.15, ease: 'easeIn' } }}
+          className={
+            'glass fixed z-20 flex flex-col ' +
+            'sm:top-20 sm:right-4 sm:bottom-4 sm:w-[min(600px,calc(100vw-32px))] sm:rounded-[14px] ' +
+            // phone: full-width sheet below the top bar
+            'max-sm:inset-x-0 max-sm:top-[76px] max-sm:bottom-0 max-sm:rounded-t-[18px] max-sm:pb-[env(safe-area-inset-bottom)]'
+          }
         >
-          <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4">
-            <div>
+          <div className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-6 pt-5 pb-4 max-sm:px-4 max-sm:pt-4 max-sm:pb-3">
+            <div className="max-sm:pr-9">
               <h2 className="font-display text-lg font-semibold">{t(TITLE[view])}</h2>
               {place && view !== 'about' && (
                 <p className="mt-0.5 font-mono text-[11px] text-fg-muted">
@@ -144,13 +153,17 @@ export default function ResultsDrawer() {
                   ))}
                 </div>
               )}
-              <button onClick={() => openView(null)} aria-label={t('close')} className="rounded-md p-1.5 text-fg-muted hover:bg-ink-700 hover:text-fg">
+              <button
+                onClick={() => openView(null)}
+                aria-label={t('close')}
+                className="rounded-md p-1.5 text-fg-muted hover:bg-ink-700 hover:text-fg max-sm:absolute max-sm:top-3 max-sm:right-3"
+              >
                 <X size={18} />
               </button>
             </div>
           </div>
           <div className="h-px bg-line" />
-          <div ref={bodyRef} className="flex-1 overflow-y-auto px-6 py-5">
+          <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain px-6 py-5 max-sm:px-4 max-sm:py-4">
             {body()}
           </div>
         </motion.aside>

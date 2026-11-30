@@ -4,18 +4,33 @@ import * as maplibregl from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useApp } from '../store'
 import { circlePolygon, zoomForRadius } from '../lib/geo'
-import { addBaseLayers, addHotspotLayers, EMBER, FLAME_MINZOOM, replayFadeMs, setBasemap, setTerrain, updateFireAnimation } from '../lib/mapLayers'
-import { FLAME_VARIANTS, flameState } from '../lib/flames'
+import { isPhone, PHONE_TOP_BAR_PX } from '../lib/responsive'
+import { addBaseLayers, addHotspotLayers, EMBER, replayFadeMs, setBasemap, setHotspotReplay, setTerrain } from '../lib/mapLayers'
+import { MAP_PIXEL_RATIO, REDUCED_MOTION } from '../lib/perf'
 
 // Free dark basemap (CARTO Dark Matter, OpenStreetMap data, attribution shown on the map).
 const STYLE_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
 
 // Keep the area centered in the free space between the left panel and the results panel.
-const areaOffset = (): [number, number] => (useApp.getState().view ? [-90, 0] : [190, 0])
+// Phones: centered in the space between the top bar and the area sheet at the bottom.
+const areaOffset = (): [number, number] => {
+  if (isPhone()) {
+    const sheet = document.querySelector('[data-area-panel]')?.getBoundingClientRect().height ?? 0
+    return [0, (PHONE_TOP_BAR_PX - sheet) / 2]
+  }
+  return useApp.getState().view ? [-90, 0] : [190, 0]
+}
+/** Phones show about half the width of a laptop screen: zoom out one level to fit the same area. */
+const areaZoom = (radiusKm: number) => zoomForRadius(radiusKm) - (isPhone() ? 1 : 0)
 // Tilt the camera when looking at an area, so the relief is visible.
 const areaPitch = () => (useApp.getState().terrain3d ? 55 : 0)
 
 const DAY = 86_400_000
+/** Intro spin: one full turn of the globe, then the map goes idle. */
+const SPIN_DEGREES = 360
+const SPIN_DEG_PER_SECOND = 6
+/** The spin only runs while zoomed out this far. */
+const SPIN_MAX_ZOOM = 3
 
 maplibregl.setWorkerUrl(workerUrl)
 
@@ -31,6 +46,8 @@ export default function GlobeMap() {
   const view = useApp((s) => s.view)
   const basemap = useApp((s) => s.basemap)
   const terrain3d = useApp((s) => s.terrain3d)
+  const panelCollapsed = useApp((s) => s.panelCollapsed)
+  const replaying = useApp((s) => s.replayTime !== null)
 
   // 1. Create the map once
   useEffect(() => {
@@ -41,6 +58,7 @@ export default function GlobeMap() {
       center: [-12, 28],
       zoom: 1.7,
       maxPitch: 75,
+      pixelRatio: MAP_PIXEL_RATIO,
       attributionControl: { compact: true },
     })
     mapRef.current = map
@@ -68,33 +86,47 @@ export default function GlobeMap() {
       syncHotspots()
     })
 
-    // Slow idle spin until the user touches the globe or picks a place
-    let spinning = true
-    const stop = () => (spinning = false)
-    map.on('mousedown', stop)
-    map.on('touchstart', stop)
-    map.on('wheel', stop)
-
-    // One animation loop for the spin and the fire flicker (~30 fps for the fires)
+    // Intro spin: one turn, time-based so it runs at the same speed on 60 Hz and 120 Hz screens.
+    // It stops for good when the user touches the globe or picks a place; after that
+    // nothing renders unless something actually changes.
     let frame = 0
-    let lastFire = 0
-    const tick = (now: number) => {
-      const s = useApp.getState()
-      if (spinning && !s.place && map.getZoom() < 3) {
-        const c = map.getCenter()
-        map.setCenter([c.lng + 0.04, c.lat])
-      }
-      flameState.active = !!s.hotspots?.length && map.getZoom() >= FLAME_MINZOOM - 0.5
-      if (readyRef.current && s.hotspots?.length && now - lastFire > 33) {
-        lastFire = now
-        updateFireAnimation(map, now / 1000, s.replayTime, replayFadeMs(s.hotspotWindow?.from ?? s.dateFrom, s.hotspotWindow?.to ?? s.dateTo))
-      }
-      frame = requestAnimationFrame(tick)
+    let spinStopped = REDUCED_MOTION
+    const stopSpin = () => {
+      spinStopped = true
+      cancelAnimationFrame(frame)
     }
-    frame = requestAnimationFrame(tick)
+    map.on('mousedown', stopSpin)
+    map.on('touchstart', stopSpin)
+    map.on('wheel', stopSpin)
+    let turned = 0
+    let last = 0
+    const spin = (now: number) => {
+      // cap the step so a background tab (rAF paused) does not jump on return
+      const step = Math.min(now - last, 100) / 1000
+      last = now
+      if (spinStopped || useApp.getState().place || map.getZoom() >= SPIN_MAX_ZOOM || turned >= SPIN_DEGREES) return
+      const delta = Math.min(SPIN_DEG_PER_SECOND * step, SPIN_DEGREES - turned)
+      turned += delta
+      const c = map.getCenter()
+      map.setCenter([c.lng + delta, c.lat])
+      frame = requestAnimationFrame(spin)
+    }
+    map.once('load', () => {
+      // Phones: MapLibre opens the attribution text until the first drag; fold it to its (i) button
+      // right away so it does not cover the map controls under the top bar.
+      if (isPhone()) container.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
+      last = performance.now()
+      if (!spinStopped) frame = requestAnimationFrame(spin)
+    })
+
+    // Replay: redraw only when the replay time changes (ReplayBar limits how often)
+    const unsubscribe = useApp.subscribe((s, prev) => {
+      if (s.replayTime !== prev.replayTime) syncReplay()
+    })
 
     return () => {
       cancelAnimationFrame(frame)
+      unsubscribe()
       map.remove()
       mapRef.current = null
       readyRef.current = false
@@ -123,7 +155,7 @@ export default function GlobeMap() {
     const src = map.getSource('hotspots') as maplibregl.GeoJSONSource | undefined
     src?.setData({
       type: 'FeatureCollection',
-      features: pts.map((h, i) => {
+      features: pts.map((h) => {
         const ts = new Date(h.date_time.endsWith('Z') ? h.date_time : `${h.date_time}Z`).getTime()
         return {
           type: 'Feature',
@@ -132,14 +164,19 @@ export default function GlobeMap() {
             date_time: h.date_time,
             ts,
             recent: ts >= recentFrom,
-            seed: ((i * 2654435761) % 1000) / 159.15, // pseudo-random 0..2π, stable per point
-            variant: i % FLAME_VARIANTS, // which flame animation to use
           },
           geometry: { type: 'Point', coordinates: [h.lon, h.lat] },
         }
       }),
     })
-    if (pts.length) updateFireAnimation(map, performance.now() / 1000, useApp.getState().replayTime, 1)
+    syncReplay()
+  }
+
+  function syncReplay() {
+    const map = mapRef.current
+    if (!map || !readyRef.current) return
+    const s = useApp.getState()
+    setHotspotReplay(map, s.replayTime, replayFadeMs(s.hotspotWindow?.from ?? s.dateFrom, s.hotspotWindow?.to ?? s.dateTo))
   }
 
   // 2. Fly to the chosen place and place our own pulsing marker
@@ -157,7 +194,7 @@ export default function GlobeMap() {
       markerRef.current = new maplibregl.Marker({ element: el }).setLngLat([place.lon, place.lat]).addTo(map)
       map.flyTo({
         center: [place.lon, place.lat],
-        zoom: zoomForRadius(useApp.getState().radiusKm),
+        zoom: areaZoom(useApp.getState().radiusKm),
         pitch: areaPitch(),
         bearing: areaPitch() ? -20 : 0,
         offset: areaOffset(),
@@ -176,16 +213,17 @@ export default function GlobeMap() {
     syncArea()
     const map = mapRef.current
     if (map && place)
-      map.easeTo({ center: [place.lon, place.lat], zoom: zoomForRadius(radiusKm), offset: areaOffset(), duration: 400 })
+      map.easeTo({ center: [place.lon, place.lat], zoom: areaZoom(radiusKm), offset: areaOffset(), duration: 400 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [radiusKm])
 
-  // 4. Re-center when the results panel opens or closes
+  // 4. Re-center when the results panel opens or closes, the phone sheet folds,
+  //    or a replay starts or ends (on phones the sheet steps aside during a replay)
   useEffect(() => {
     const map = mapRef.current
     const p = useApp.getState().place
     if (map && p) map.easeTo({ center: [p.lon, p.lat], offset: areaOffset(), duration: 450 })
-  }, [view])
+  }, [view, panelCollapsed, replaying])
 
   // 5. Draw hotspots
   useEffect(() => {

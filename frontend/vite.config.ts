@@ -8,6 +8,15 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          // MapLibre is most of the first download and changes far less often than
+          // the app, so a separate chunk stays cached across deploys.
+          codeSplitting: { groups: [{ name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ }] },
+        },
+      },
+    },
     server: {
       // the metrics catalog is read from ../spec/metricas_modis_viirs.csv (outside frontend/)
       fs: { allow: ['..'] },

@@ -5,6 +5,9 @@ import { useApp } from '../store'
 import { locale, useT } from '../i18n'
 
 const REPLAY_SECONDS = 25 // the whole period plays in about this long
+// How often playback pushes the replay time to the store. Every push re-filters
+// the hotspots on the map (a re-tile of the source), so ~12 per second, not 60.
+const REPLAY_UPDATE_MS = 80
 
 function fmtDate(ts: number, loc: string) {
   return new Date(ts).toLocaleDateString(loc, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -50,15 +53,20 @@ export default function ReplayBar() {
     if (!playing) return
     let frame = 0
     let last = performance.now()
+    let lastPush = last
+    let time = useApp.getState().replayTime ?? start
     const step = (now: number) => {
-      const t = useApp.getState().replayTime ?? start
-      const next = t + ((end - start) / (REPLAY_SECONDS * 1000)) * (now - last)
+      // cap the step so returning to a background tab does not skip ahead
+      time += ((end - start) / (REPLAY_SECONDS * 1000)) * Math.min(now - last, 100)
       last = now
-      if (next >= end) {
+      if (time >= end) {
         setReplay(end, false)
         return
       }
-      setReplay(next, true)
+      if (now - lastPush >= REPLAY_UPDATE_MS) {
+        lastPush = now
+        setReplay(time, true)
+      }
       frame = requestAnimationFrame(step)
     }
     frame = requestAnimationFrame(step)
@@ -87,7 +95,7 @@ export default function ReplayBar() {
   }
 
   return (
-    <div className="glass absolute bottom-6 left-1/2 z-20 flex w-[min(640px,calc(100vw-32px))] -translate-x-1/2 items-center gap-4 rounded-[14px] px-4 py-3 animate-[panel-in_240ms_cubic-bezier(0.23,1,0.32,1)]">
+    <div className="glass absolute bottom-6 left-1/2 z-20 flex w-[min(640px,calc(100vw-32px))] -translate-x-1/2 items-center gap-4 rounded-[14px] px-4 py-3 max-sm:bottom-[calc(16px+env(safe-area-inset-bottom))] max-sm:gap-3 animate-[panel-in_240ms_cubic-bezier(0.23,1,0.32,1)]">
       <button
         onClick={togglePlay}
         aria-label={playing ? t('replay.pause') : t('replay.play')}
@@ -97,9 +105,9 @@ export default function ReplayBar() {
       </button>
 
       <div className="min-w-0 flex-1">
-        <div className="mb-1.5 flex items-baseline justify-between gap-3">
-          <span className="font-mono text-[15px] text-fg">{fmtDate(replayTime, loc)}</span>
-          <span className="font-mono text-[11px] text-fg-muted">
+        <div className="mb-1.5 flex min-w-0 items-baseline justify-between gap-3 max-sm:gap-2">
+          <span className="font-mono text-[15px] whitespace-nowrap text-fg max-sm:text-[13px]">{fmtDate(replayTime, loc)}</span>
+          <span className="truncate font-mono text-[11px] whitespace-nowrap text-fg-muted max-sm:text-[10px]">
             {shown.toLocaleString('en')} / {sortedTs.length.toLocaleString('en')} {t('hotspots')}
           </span>
         </div>

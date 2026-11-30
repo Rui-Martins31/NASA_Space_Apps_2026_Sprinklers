@@ -75,7 +75,7 @@ export default function DatePicker({ label, value, min, max, onChange }: Props) 
         </span>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-40">
+        <Popover.Positioner side="bottom" align="start" sideOffset={6} collisionPadding={12} className="z-40">
           <Popover.Popup className="popover-popup glass w-[288px] rounded-[14px] p-3 outline-none">
             {/* Month / year navigation */}
             <div className="mb-2 flex items-center gap-1">
@@ -91,7 +91,7 @@ export default function DatePicker({ label, value, min, max, onChange }: Props) 
                 value={view.m}
                 onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))}
                 aria-label={t('date.month')}
-                className="h-8 flex-1 cursor-pointer appearance-none rounded-[8px] bg-transparent px-2 text-center font-display text-sm font-semibold text-fg outline-none hover:bg-ink-700 focus-visible:ring-1 focus-visible:ring-ember-500/60"
+                className="h-8 flex-1 cursor-pointer appearance-none rounded-[8px] bg-transparent px-2 text-center font-display text-sm font-semibold max-sm:text-base text-fg outline-none hover:bg-ink-700 focus-visible:ring-1 focus-visible:ring-ember-500/60"
               >
                 {Array.from({ length: 12 }, (_, i) => monthName(i + 1, lang, 'long')).map((name, i) => (
                   <option key={name} value={i} className="bg-ink-900">
@@ -103,7 +103,7 @@ export default function DatePicker({ label, value, min, max, onChange }: Props) 
                 value={view.y}
                 onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))}
                 aria-label={t('date.year')}
-                className="h-8 cursor-pointer appearance-none rounded-[8px] bg-transparent px-2 text-center font-mono text-sm text-fg outline-none hover:bg-ink-700 focus-visible:ring-1 focus-visible:ring-ember-500/60"
+                className="h-8 cursor-pointer appearance-none rounded-[8px] bg-transparent px-2 text-center font-mono text-sm text-fg max-sm:text-base outline-none hover:bg-ink-700 focus-visible:ring-1 focus-visible:ring-ember-500/60"
               >
                 {years.map((y) => (
                   <option key={y} value={y} className="bg-ink-900">

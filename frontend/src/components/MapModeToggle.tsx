@@ -28,7 +28,7 @@ export default function MapModeToggle() {
   const { setBasemap, setTerrain3d } = useApp.getState()
 
   return (
-    <div className="glass absolute bottom-2.5 left-[52px] z-10 flex items-center gap-1 rounded-[10px] p-1">
+    <div className="glass absolute bottom-2.5 left-[52px] z-10 flex items-center gap-1 rounded-[10px] p-1 max-sm:top-[76px] max-sm:bottom-auto max-sm:left-4">
       <Btn active={basemap === 'dark'} onClick={() => setBasemap('dark')} label={t('map.darkTitle')}>
         <GlobeHemisphereWest size={16} /> {t('map.dark')}
       </Btn>
