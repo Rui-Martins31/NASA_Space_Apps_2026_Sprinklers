@@ -57,6 +57,9 @@ function Tile({ item, disabled }: { item: Item; disabled: boolean }) {
 export default function AnalysesMenu() {
   const t = useT()
   const { place, status, view, hotspots, hotspotsLoading, calendar, radiusKm, dateFrom, dateTo, replayTime, lang, calendarScale } = useApp()
+  const capabilities = useApp((s) => s.capabilities)
+  const hasHotspots = capabilities?.individual_hotspots === true
+  const demo = capabilities?.series === 'demo'
   const { openView, analyze, loadHotspots } = useApp.getState()
 
   // Opening a chart before analyzing runs the analysis first.
@@ -120,10 +123,12 @@ export default function AnalysesMenu() {
 
   const analyses: Item[] = [
     { id: 'calendar', label: t('menu.calendar'), icon: CalendarDots, tint: 'bg-[#e1cc55]/15 text-[#e1cc55]', run: show('calendar'), active: view === 'calendar' },
-    { id: 'trend', label: t('menu.trend'), icon: ChartBar, tint: 'bg-ember-500/15 text-ember-300', run: show('trend'), active: view === 'trend' },
-    { id: 'seasonal', label: t('menu.seasonal'), icon: ChartLineUp, tint: 'bg-cool-400/15 text-cool-400', run: show('seasonal'), active: view === 'seasonal' },
+    ...(demo ? [
+      { id: 'trend', label: t('menu.trend'), icon: ChartBar, tint: 'bg-ember-500/15 text-ember-300', run: show('trend'), active: view === 'trend' },
+      { id: 'seasonal', label: t('menu.seasonal'), icon: ChartLineUp, tint: 'bg-cool-400/15 text-cool-400', run: show('seasonal'), active: view === 'seasonal' },
+    ] : []),
     { id: 'ranking', label: t('menu.ranking'), icon: Ranking, tint: 'bg-[#c792ea]/15 text-[#d4a8f0]', run: show('ranking'), active: view === 'ranking' },
-    {
+    ...(hasHotspots ? [{
       id: 'hotspots',
       label: hotspots ? t('menu.hideHotspots') : t('menu.hotspots'),
       icon: Fire,
@@ -131,14 +136,14 @@ export default function AnalysesMenu() {
       run: () => (hotspots ? useApp.getState().clearHotspots() : loadHotspots()),
       active: !!hotspots && replayTime === null,
       busy: hotspotsLoading,
-    },
-    { id: 'replay', label: t('menu.replay'), icon: PlayCircle, tint: 'bg-ember-500/15 text-ember-300', run: startReplay, active: replayTime !== null },
+    }] : []),
+    ...(hasHotspots ? [{ id: 'replay', label: t('menu.replay'), icon: PlayCircle, tint: 'bg-ember-500/15 text-ember-300', run: startReplay, active: replayTime !== null }] : []),
     { id: 'metrics', label: t('menu.metrics'), icon: Gauge, tint: 'bg-[#4fd1a5]/15 text-[#7ee0bf]', run: show('metrics'), active: view === 'metrics' },
   ]
   const exports: Item[] = [
-    { id: 'csv', label: t('menu.hotspotsCsv'), icon: FileCsv, tint: 'bg-[#4fd1a5]/15 text-[#4fd1a5]', run: exportHotspots },
+    ...(hasHotspots ? [{ id: 'csv', label: t('menu.hotspotsCsv'), icon: FileCsv, tint: 'bg-[#4fd1a5]/15 text-[#4fd1a5]', run: exportHotspots }] : []),
     { id: 'calcsv', label: t('menu.calendarCsv'), icon: Table, tint: 'bg-[#4fd1a5]/15 text-[#4fd1a5]', run: exportCalendar },
-    { id: 'report', label: t('menu.report'), icon: FilePdf, tint: 'bg-[#ff8a8a]/15 text-[#ffa3a3]', run: exportReport },
+    ...(demo ? [{ id: 'report', label: t('menu.report'), icon: FilePdf, tint: 'bg-[#ff8a8a]/15 text-[#ffa3a3]', run: exportReport }] : []),
     { id: 'about', label: t('menu.about'), icon: BookOpenText, tint: 'bg-fg/10 text-fg', run: show('about'), active: view === 'about' },
   ]
 

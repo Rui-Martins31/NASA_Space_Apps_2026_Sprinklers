@@ -84,6 +84,16 @@ class PostgresDatabaseTest(unittest.TestCase):
     def test_data_range_spans_the_covered_months(self):
         self.assertEqual(self.db.data_range(), (datetime(2020, 1, 1), datetime(2020, 1, 31, 23, 59, 59)))
 
+    def test_capabilities_describe_the_published_data(self):
+        response = self.client.get('/api/capabilities')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json['series'], 'modis')
+        self.assertEqual(response.json['unit'], 'cell_days')
+        self.assertEqual(response.json['coverage'], {'from': '2020-01-01', 'to': '2020-01-31'})
+        self.assertFalse(response.json['individual_hotspots'])
+        self.assertIn('calendar', response.json['features'])
+        self.assertNotIn('hotspots', response.json['features'])
+
 
 class PublicationTest(unittest.TestCase):
     def test_refuses_an_unfinished_import(self):

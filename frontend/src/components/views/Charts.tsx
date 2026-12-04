@@ -282,6 +282,7 @@ export function RankingView({ calendar }: { calendar: CalendarEntry[] }) {
 
 export function AboutView() {
   const t = useT()
+  const capabilities = useApp((s) => s.capabilities)
   return (
     <div className="space-y-4 text-[13.5px] leading-relaxed text-fg-muted">
       <p>
@@ -294,7 +295,7 @@ export function AboutView() {
         <span className="text-fg">{t('about.limits')}</span> {t('about.limitsText')}
       </p>
       <p>
-        <span className="text-fg">{t('about.updated')}:</span> <span className="font-mono">{t('about.unknown')}</span>
+          <span className="text-fg">{t('about.updated')}:</span> <span className="font-mono">{capabilities?.coverage.to ?? t('about.unknown')}</span>
       </p>
       <p>{t('about.source')}</p>
     </div>

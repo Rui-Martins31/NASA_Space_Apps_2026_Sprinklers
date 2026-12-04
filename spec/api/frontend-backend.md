@@ -13,6 +13,12 @@ Features: /api/[name_of_feature]
 
 ## Features
 
+`GET /api/capabilities` requires no request body. It returns `series` (`modis`
+for the current real publication, `demo` for fixtures), `unit` (`cell_days` or
+`demo_hotspots`), `coverage` (`from` and `to` dates), `features` (supported
+endpoint names), and `individual_hotspots` (boolean). Clients should use this
+response to label counts and show only supported actions.
+
 Legend:
 - feature:
     1. "all" - all KPIs, profiles, heatmap, etc

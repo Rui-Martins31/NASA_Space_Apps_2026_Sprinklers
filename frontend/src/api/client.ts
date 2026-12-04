@@ -8,6 +8,20 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 // Production builds read it from .env.production: the Cloud Run URL, called directly.
 const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
+export interface Capabilities {
+  series: 'modis' | 'demo' | 'combined'
+  unit: 'cell_days' | 'demo_hotspots'
+  coverage: { from: string; to: string }
+  features: string[]
+  individual_hotspots: boolean
+}
+
+export async function fetchCapabilities(): Promise<Capabilities> {
+  const res = await fetch(apiUrl('/api/capabilities'))
+  if (!res.ok) throw new Error(`Capabilities unavailable (${res.status})`)
+  return res.json()
+}
+
 /** Full URL of a backend path, e.g. apiUrl('/api/calendar'). */
 export function apiUrl(path: string): string {
   return `${API_URL}${path}`

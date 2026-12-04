@@ -15,6 +15,8 @@ const HATCH = 'repeating-linear-gradient(45deg, #161b23 0 3px, #2c333f 3px 5px)'
 // - click a month to show its hotspots on the map
 export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[] }) {
   const t = useT()
+  const capabilities = useApp((s) => s.capabilities)
+  const hasHotspots = capabilities?.individual_hotspots === true
   const lang = useApp((s) => s.lang)
   const kind = useApp((s) => s.calendarScale)
   const setKind = useApp((s) => s.setCalendarScale)
@@ -68,6 +70,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
       setHover(c)
       return
     }
+    if (!hasHotspots) return
     showOnMap(c)
     if (isPhone) {
       // give the map the screen: close the results and fold the area sheet
@@ -84,7 +87,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
       <div className="mb-3 flex items-center gap-2">
         <span className="text-[11px] uppercase tracking-[0.08em] text-fg-muted">{t('cal.scale')}</span>
         <div className="flex rounded-[8px] bg-ink-800 p-0.5 ring-1 ring-line" role="radiogroup" aria-label={t('cal.scale')}>
-          {(['absolute', 'relative', 'anomaly'] as CalendarScale[]).map((k) => (
+          {((capabilities?.series === 'demo' ? ['absolute', 'relative', 'anomaly'] : ['absolute', 'relative']) as CalendarScale[]).map((k) => (
             <button
               key={k}
               role="radio"
@@ -110,7 +113,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
                 {monthName(info.month, lang, 'long')} {info.year}
                 {info === last && !hover && ` · ${t('cal.latest')}`}
               </div>
-              {isPhone && armed && armed === hover && <div className="text-[11px] text-ember-300">{t('cal.tapAgain')}</div>}
+              {hasHotspots && isPhone && armed && armed === hover && <div className="text-[11px] text-ember-300">{t('cal.tapAgain')}</div>}
               <div className="font-mono text-xl">
                 {fmt(info.count)} <span className="text-sm text-fg-muted">{t('hotspots')}</span>
               </div>
@@ -174,6 +177,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
                   onMouseEnter={() => setHover(c)}
                   onFocus={() => setHover(c)}
                   onClick={() => tap(c)}
+                  disabled={!hasHotspots}
                   aria-label={`${monthName(m, lang, 'long')} ${y}: ${c.count} ${t('hotspots')}`}
                   className={clsx(
                     'relative h-[15px] rounded-[3px] outline-none max-sm:h-5 transition-[box-shadow] duration-100',
@@ -228,7 +232,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
           <span className="text-fg">
             {t('cal.scale')}: {t(`cal.scale.${kind}`)}.
           </span>{' '}
-          {t(`cal.scaleNote.${kind}`)} {t('cal.clickHint')}
+          {t(`cal.scaleNote.${kind}`)} {hasHotspots && t('cal.clickHint')}
         </p>
         <p className="text-[11px] text-fg-muted">{t('cal.footnote')}</p>
       </div>

@@ -2,7 +2,7 @@
 // with useApp((s) => s.something) and call actions like useApp.getState().analyze().
 import { create } from 'zustand'
 import { toast } from 'sonner'
-import { countHotspots, fetchFeature } from './api/client'
+import { countHotspots, fetchCapabilities, fetchFeature, usingMock, type Capabilities } from './api/client'
 import { translate, type Lang } from './i18n'
 import { fetchMetric, MetricMissing, type MetricResponse } from './api/metrics'
 import { DEFAULT_SELECTION } from './lib/metricsCatalog'
@@ -53,6 +53,8 @@ function initialLang(): Lang {
 }
 
 interface AppState {
+  capabilities: Capabilities | null
+  loadCapabilities: () => Promise<void>
   lang: Lang
   place: Place | null
   radiusKm: number
@@ -113,6 +115,20 @@ const noHotspots = { hotspots: null, hotspotWindow: null, replayTime: null, repl
 const noTotal = { hotspotTotal: null, hotspotTotalStatus: 'idle' as const }
 
 export const useApp = create<AppState>((set, get) => ({
+  capabilities: usingMock ? {
+    series: 'demo', unit: 'demo_hotspots', coverage: { from: DATA_START, to: DATA_END },
+    features: [], individual_hotspots: true,
+  } : {
+    series: 'modis', unit: 'cell_days', coverage: { from: DATA_START, to: DATA_END },
+    features: ['calendar', 'cal_01', 'cal_02', 'cal_03', 'cal_04', 'cal_05',
+      'cal_06', 'cal_07', 'cal_08', 'cal_10', 'cal_11', 'esp_01', 'esp_02', 'esp_03', 'esp_06'],
+    individual_hotspots: false,
+  },
+  loadCapabilities: async () => {
+    if (usingMock) return
+    try { set({ capabilities: await fetchCapabilities() }) }
+    catch { /* Requests retain server errors; never claim hotspot support without metadata. */ }
+  },
   lang: initialLang(),
   place: null,
   radiusKm: 50,
@@ -176,7 +192,8 @@ export const useApp = create<AppState>((set, get) => ({
     if (!s.place) return
     const key = `${s.place.lat},${s.place.lon},${s.radiusKm},${s.dateFrom},${s.dateTo}`
     const results = s.metricsFor === key ? { ...s.metricResults } : {}
-    const todo = s.metricSelection.filter((c) => !results[c] || results[c].status === 'error')
+    const todo = s.metricSelection.filter((c) =>
+      (usingMock || s.capabilities?.features.includes(c)) && (!results[c] || results[c].status === 'error'))
     if (!todo.length && s.metricsFor === key) return
     for (const c of todo) results[c] = { status: 'loading' }
     set({ metricResults: results, metricsFor: key })
@@ -201,10 +218,12 @@ export const useApp = create<AppState>((set, get) => ({
     // Total hotspots, in parallel with the calendar (it can take longer for big areas)
     const q = request(s)
     const key = JSON.stringify(q)
-    set({ hotspotTotal: null, hotspotTotalStatus: 'loading' })
-    countHotspots(q)
-      .then((n) => JSON.stringify(request(get())) === key && set({ hotspotTotal: n, hotspotTotalStatus: 'ready' }))
-      .catch(() => JSON.stringify(request(get())) === key && set({ hotspotTotal: null, hotspotTotalStatus: 'error' }))
+    if (s.capabilities?.individual_hotspots) {
+      set({ hotspotTotal: null, hotspotTotalStatus: 'loading' })
+      countHotspots(q)
+        .then((n) => JSON.stringify(request(get())) === key && set({ hotspotTotal: n, hotspotTotalStatus: 'ready' }))
+        .catch(() => JSON.stringify(request(get())) === key && set({ hotspotTotal: null, hotspotTotalStatus: 'error' }))
+    }
     try {
       let res
       try {
@@ -222,7 +241,7 @@ export const useApp = create<AppState>((set, get) => ({
 
   loadHotspots: async (window) => {
     const s = get()
-    if (!s.place) return
+    if (!s.place || !s.capabilities?.individual_hotspots) return
     const lang = s.lang
     set({ hotspotsLoading: true, replayTime: null, replayPlaying: false })
     try {

@@ -65,7 +65,8 @@ export default function ResultsDrawer() {
   function exportMetrics() {
     const s = useApp.getState()
     if (!place) return
-    const rows = METRICS.filter((m) => s.metricSelection.includes(m.code)).map((m) => {
+    const rows = METRICS.filter((m) => s.metricSelection.includes(m.code) &&
+      (s.capabilities?.series === 'demo' || s.capabilities?.features.includes(m.code))).map((m) => {
       const r = s.metricResults[m.code]
       const ok = r?.status === 'ok' ? r.data : null
       return {

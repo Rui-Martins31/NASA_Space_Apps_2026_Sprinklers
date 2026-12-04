@@ -278,6 +278,8 @@ function MetricRow({ m }: { m: MetricDef }) {
 
 function Picker() {
   const t = useT()
+  const capabilities = useApp((s) => s.capabilities)
+  const available = (code: string) => capabilities?.series === 'demo' || capabilities?.features.includes(code) === true
   const lang = useApp((s) => s.lang)
   const selection = useApp((s) => s.metricSelection)
   const setSelection = useApp((s) => s.setMetricSelection)
@@ -289,8 +291,8 @@ function Picker() {
       <div className="flex flex-wrap gap-1.5">
         {(
           [
-            ['metrics.selectMvp', DEFAULT_SELECTION],
-            ['metrics.selectAll', METRICS.map((m) => m.code)],
+            ['metrics.selectMvp', DEFAULT_SELECTION.filter(available)],
+            ['metrics.selectAll', METRICS.map((m) => m.code).filter(available)],
             ['metrics.clear', []],
           ] as const
         ).map(([label, codes]) => (
@@ -308,7 +310,7 @@ function Picker() {
         <div key={c}>
           <h3 className="mb-1.5 text-[11px] uppercase tracking-[0.08em] text-fg-muted">{categoryLabel(c, lang)}</h3>
           <div className="space-y-0.5">
-            {METRICS.filter((m) => m.category === c).map((m) => (
+            {METRICS.filter((m) => m.category === c && available(m.code)).map((m) => (
               <label key={m.code} className="flex cursor-pointer items-center gap-2.5 rounded-[6px] px-2 py-1.5 hover:bg-ink-800">
                 <input
                   type="checkbox"
@@ -329,6 +331,7 @@ function Picker() {
 
 export default function MetricsView() {
   const t = useT()
+  const capabilities = useApp((s) => s.capabilities)
   const lang = useApp((s) => s.lang)
   const place = useApp((s) => s.place)
   const selection = useApp((s) => s.metricSelection)
@@ -338,11 +341,12 @@ export default function MetricsView() {
   // (re)load whenever the area, the period or the selection changes
   useEffect(() => {
     useApp.getState().loadMetrics()
-  }, [key, selection])
+  }, [key, selection, capabilities])
 
   if (!place) return <p className="text-sm text-fg-muted">{t('metrics.needAnalysis')}</p>
 
-  const shown = METRICS.filter((m) => selection.includes(m.code))
+  const shown = METRICS.filter((m) => selection.includes(m.code) &&
+    (capabilities?.series === 'demo' || capabilities?.features.includes(m.code)))
 
   return (
     <div>

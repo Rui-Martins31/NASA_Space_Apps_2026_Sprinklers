@@ -44,8 +44,8 @@ python3 -m venv .venv
 DATABASE_URL='<connection string>' .venv/bin/python main.py   # the hosted database (real data)
 ```
 
-The real data lives only in the hosted database: the full dataset is too big
-for a laptop. Day-to-day work and the tests use the mock data; with
+The serving copy of the real data lives in the hosted database. The validated
+Parquet source remains on the import PC. Day-to-day work and the tests use the mock data; with
 `DATABASE_URL` set, `--data mock` still forces mock.
 
 `--mock-dir <folder>` serves a different set of mock CSV files.
@@ -82,9 +82,11 @@ unknown endpoint (e.g. `/api/alle`) or a metric not available yet (e.g. `/api/qa
 
 Create a **PostgreSQL-compatible** TiDB Cloud Starter instance. The MySQL-compatible
 instance has a different protocol and will not work with this adapter. Copy its
-TLS connection string into `DATABASE_URL` locally; keep it out of Git. Then run
-`python data/pipeline/scripts/import_modis_postgres.py` from the repository root
-(it is a data step, not part of the deployed backend). The importer
+TLS connection string into `DATABASE_URL` locally; keep it out of Git. Run
+`python data/pipeline/scripts/import_modis_postgres.py --pilot-year 2025` from
+the repository root first. This verifies a representative year without
+publishing, so TiDB storage and request usage can be checked before the full
+import. Then run the script without `--pilot-year` to finish. The importer
 reads the validated lote 1 Parquet, copies one year at a time, verifies row
 counts, and resumes after completed years. It publishes the dataset only when
 all years, validity rows, and indexes are present. The import requires this PC
@@ -94,6 +96,8 @@ The root [Dockerfile](../Dockerfile) builds the frontend and backend in one
 image. [render.yaml](../render.yaml) describes a free Render web service.
 Connect the repository in Render and set `DATABASE_URL` there as a secret. The
 frontend calls the backend at the same HTTPS origin; the backend queries TiDB.
+`GET /api/capabilities` reports the active series, units, coverage and available
+features so the frontend can hide unsupported actions.
 Anywhere else, setting `DATABASE_URL` is enough; without it the backend serves
 mock data.
 

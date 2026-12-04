@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { useEffect } from 'react'
 import { Toaster } from 'sonner'
 import { X } from '@phosphor-icons/react'
 import GlobeMap from './components/GlobeMap'
@@ -51,6 +52,8 @@ function MonthFilterChip() {
 export default function App() {
   const t = useT()
   const place = useApp((s) => s.place)
+  const capabilities = useApp((s) => s.capabilities)
+  useEffect(() => { void useApp.getState().loadCapabilities() }, [])
 
   return (
     <main className="relative h-full w-full overflow-hidden bg-ink-950">
@@ -67,7 +70,7 @@ export default function App() {
         </div>
       </div>
 
-      <MonthFilterChip />
+      {capabilities?.individual_hotspots && <MonthFilterChip />}
 
       {/* Top right: brand, language, analyses menu */}
       <div className="absolute top-4 right-4 z-30 flex items-center gap-3">

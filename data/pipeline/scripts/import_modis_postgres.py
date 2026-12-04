@@ -9,7 +9,7 @@ change to their names or columns here must be made there too.
 """
 
 import os
-import sys
+import argparse
 import tempfile
 from pathlib import Path
 
@@ -95,7 +95,13 @@ def import_csv(connection, table, columns, csv_path, year, expected):
 
 
 def main():
-    source = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / 'data' / 'metrics').resolve()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', nargs='?', type=Path,
+                        default=Path(__file__).resolve().parents[3] / 'data' / 'metrics')
+    parser.add_argument('--pilot-year', type=int,
+                        help='Import and verify only this year; leave the publication inactive for a free-quota pilot')
+    args = parser.parse_args()
+    source = args.source.resolve()
     check_source(source)
     url = os.environ.get('DATABASE_URL')
     if not url:
@@ -106,6 +112,10 @@ def main():
     if not months:
         raise ValueError('No MODIS month validity rows in the source')
     years = sorted({row[0] for row in months})
+    if args.pilot_year is not None:
+        if args.pilot_year not in years:
+            parser.error(f'{args.pilot_year} is not present in the validated MODIS source')
+        years = [args.pilot_year]
     with psycopg.connect(url, autocommit=True) as pg:
         for statement in SCHEMA.strip().split(';'):
             if statement.strip():
@@ -128,14 +138,19 @@ def main():
                     expected = export_year(duck, source, parquet_table, year, csv_path)
                     if import_csv(pg, sql_table, columns, csv_path, year, expected):
                         print(f'{sql_table} {year}: {expected:,} rows', flush=True)
+        if args.pilot_year is not None:
+            print(f'Pilot year {args.pilot_year} verified; publication remains inactive. Run again without --pilot-year to finish.', flush=True)
+            return
         with pg.transaction():
             with pg.cursor() as cursor:
                 cursor.executemany("INSERT INTO modis_month_validity (year, month, partial, n_unknown_days) VALUES (%s, %s, %s, %s) ON CONFLICT (year, month) DO UPDATE SET partial = EXCLUDED.partial, n_unknown_days = EXCLUDED.n_unknown_days", months)
                 cursor.execute('SELECT count(*) FROM modis_month_validity')
                 if cursor.fetchone()[0] != len(months):
                     raise ValueError('MODIS coverage import is incomplete')
-                cursor.execute('CREATE INDEX IF NOT EXISTS modis_monthly_box_idx ON modis_monthly (lat, lon, month_key)')
-                cursor.execute('CREATE INDEX IF NOT EXISTS modis_daily_box_idx ON modis_daily (lat, lon, date)')
+        pg.execute('CREATE INDEX IF NOT EXISTS modis_monthly_box_idx ON modis_monthly (lat, lon, month_key)')
+        pg.execute('CREATE INDEX IF NOT EXISTS modis_daily_box_idx ON modis_daily (lat, lon, date)')
+        with pg.transaction():
+            with pg.cursor() as cursor:
                 first = months[0][0] * 100 + months[0][1]
                 last = months[-1][0] * 100 + months[-1][1]
                 cursor.execute('INSERT INTO modis_publication (id, completed, start_month, end_month) VALUES (1, true, %s, %s)', (first, last))

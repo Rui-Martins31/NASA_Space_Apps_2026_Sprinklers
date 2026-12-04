@@ -25,6 +25,20 @@ def create_app(database):
     app = Flask(__name__)
     app.json.sort_keys = False  # keep the field order from the spec
 
+    @app.get("/api/capabilities")
+    def api_capabilities():
+        """Describe the published series so clients never infer data from branding."""
+        first, last = database.data_range()
+        real = hasattr(database, "check_feature")
+        return jsonify({
+            "series": config.DATA_SERIES if real else "demo",
+            "unit": "cell_days" if real else "demo_hotspots",
+            "coverage": {"from": first.date().isoformat(), "to": last.date().isoformat()},
+            "features": sorted(config.REAL_DATA_FEATURES if real else
+                               set(config.FEATURES + config.METRICS) - set(config.METRICS_NOT_AVAILABLE)),
+            "individual_hotspots": not real,
+        })
+
     @app.errorhandler(DataUnavailable)
     def data_unavailable(error):
         return jsonify({"error": str(error)}), 503

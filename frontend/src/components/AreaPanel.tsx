@@ -86,6 +86,7 @@ function Card({ label, children, sub }: { label: ReactNode; children: ReactNode;
 
 export default function AreaPanel() {
   const t = useT()
+  const capabilities = useApp((s) => s.capabilities)
   const { place, radiusKm, dateFrom, dateTo, status, calendar, anomalies, lang, hotspotTotal, hotspotTotalStatus, view, replayTime, panelCollapsed } =
     useApp()
   const { setRadius, setDates, analyze, setPanelCollapsed } = useApp.getState()
@@ -215,7 +216,9 @@ export default function AreaPanel() {
           {/* Summary cards (W5): consistent with the calendar */}
           <div className="grid grid-cols-2 gap-px bg-line">
             <Card label={t('kpi.total')} sub={t('kpi.totalSub')}>
-              {hotspotTotalStatus === 'ready' && hotspotTotal !== null ? (
+              {!capabilities?.individual_hotspots ? (
+                <NumberFlow value={sum.total} />
+              ) : hotspotTotalStatus === 'ready' && hotspotTotal !== null ? (
                 <NumberFlow value={hotspotTotal} />
               ) : hotspotTotalStatus === 'loading' ? (
                 <CircleNotch size={20} className="mt-1.5 animate-spin text-fg-muted" />
@@ -232,7 +235,7 @@ export default function AreaPanel() {
             <Card label={t('kpi.avg')} sub={t('kpi.avgSub')}>
               <NumberFlow value={Math.round(sum.annualAvg)} />
             </Card>
-            <Card
+            {capabilities?.series === 'demo' && <Card
               label={`${monthName(kpi.month, lang)} ${kpi.year}`}
               sub={
                 <>
@@ -247,7 +250,7 @@ export default function AreaPanel() {
                 suffix="%"
                 className={clsx(kpi.pct > 15 ? 'text-ember-300' : kpi.pct < -15 ? 'text-cool-400' : 'text-fg')}
               />
-            </Card>
+            </Card>}
           </div>
           {sum.peakYear && (
             <div className="px-5 py-3 text-xs text-fg-muted">

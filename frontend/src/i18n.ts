@@ -397,8 +397,48 @@ const pt: Record<TKey, string> = {
 
 const DICTS: Record<Lang, Record<TKey, string>> = { en, pt }
 
+const MODIS_COPY: Record<Lang, Partial<Record<TKey, string>>> = {
+  en: {
+    'brand.sub': 'MODIS · cell-days',
+    'hero.title': 'MODIS fire activity, 2000–2025.',
+    'hero.sub': 'Search a place to explore days with eligible fire detections.',
+    'hotspots': 'cell-days',
+    'panel.info': 'MODIS Terra and Aqua observations, counted as active 0.01° grid cells per day. VIIRS and calibrated counts are not yet published.',
+    'kpi.totalSub': 'MODIS cell-days in the period',
+    'kpi.avgSub': 'cell-days per year',
+    'kpi.peakYear': 'Peak year: {year} ({count} cell-days)',
+    'empty.title': 'No active cells in this area and period',
+    'cal.scaleNote.absolute': 'MODIS cell-days per month, grouped into logarithmic classes.',
+    'cal.footnote': 'MODIS cell-days are counted once per active grid cell and UTC day. Hatched cells precede the record (November 2000). Monthly means shown here are calculated from the selected calendar.',
+    'about.whyText': 'MODIS Terra and Aqua observe thermal anomalies at approximately 1 km resolution. A cell-day counts one grid cell with at least one eligible detection on one UTC day.',
+    'about.whatText': 'This release contains MODIS data only. It does not contain individual detection points, VIIRS observations, or VIIRS-equivalent calibration.',
+    'about.source': 'Data: NASA FIRMS MODIS, processed into 0.01° cell-day metrics for FireCal.',
+    'report.source': 'Source: NASA FIRMS MODIS cell-days · FireCal',
+    'report.monthlyMeans': 'Mean cell-days per month',
+  },
+  pt: {
+    'brand.sub': 'MODIS · células-dia',
+    'hero.title': 'Atividade de fogo MODIS, 2000–2025.',
+    'hero.sub': 'Pesquise um local para explorar dias com deteções de fogo elegíveis.',
+    'hotspots': 'células-dia',
+    'panel.info': 'Observações MODIS Terra e Aqua, contadas como células de 0,01° ativas por dia. VIIRS e contagens calibradas ainda não estão publicados.',
+    'kpi.totalSub': 'células-dia MODIS no período',
+    'kpi.avgSub': 'células-dia por ano',
+    'kpi.peakYear': 'Ano de pico: {year} ({count} células-dia)',
+    'empty.title': 'Sem células ativas nesta área e período',
+    'cal.scaleNote.absolute': 'Células-dia MODIS por mês, em classes logarítmicas.',
+    'cal.footnote': 'Uma célula-dia MODIS conta uma célula da grelha com pelo menos uma deteção elegível num dia UTC. As células tracejadas antecedem o registo (novembro de 2000). As médias mensais são calculadas a partir do calendário selecionado.',
+    'about.whyText': 'MODIS Terra e Aqua observam anomalias térmicas com resolução aproximada de 1 km. Uma célula-dia conta uma célula com pelo menos uma deteção elegível num dia UTC.',
+    'about.whatText': 'Esta versão contém apenas MODIS. Ainda não contém pontos de deteção individuais, observações VIIRS nem calibração para contagens equivalentes ao VIIRS.',
+    'about.source': 'Dados: NASA FIRMS MODIS, processados em métricas por célula-dia de 0,01° para o FireCal.',
+    'report.source': 'Fonte: NASA FIRMS MODIS células-dia · FireCal',
+    'report.monthlyMeans': 'Média de células-dia por mês',
+  },
+}
+
 export function translate(lang: Lang, key: TKey, vars?: Record<string, string | number>) {
-  let s: string = DICTS[lang][key] ?? en[key]
+  const modis = useApp.getState().capabilities?.series === 'modis'
+  let s: string = (modis ? MODIS_COPY[lang][key] : undefined) ?? DICTS[lang][key] ?? en[key]
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v))
   return s
 }
@@ -406,6 +446,7 @@ export function translate(lang: Lang, key: TKey, vars?: Record<string, string | 
 /** Hook: const t = useT(); t('panel.radius') */
 export function useT() {
   const lang = useApp((s) => s.lang)
+  useApp((s) => s.capabilities)
   return (key: TKey, vars?: Record<string, string | number>) => translate(lang, key, vars)
 }
 
