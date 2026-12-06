@@ -36,6 +36,11 @@ CREATE TABLE IF NOT EXISTS modis_import_progress (
   year INTEGER NOT NULL, table_name TEXT NOT NULL, row_count BIGINT NOT NULL,
   PRIMARY KEY (year, table_name)
 );
+CREATE TABLE IF NOT EXISTS modis_import_chunks (
+  year INTEGER NOT NULL, table_name TEXT NOT NULL, chunk_index INTEGER NOT NULL,
+  row_count INTEGER NOT NULL,
+  PRIMARY KEY (year, table_name, chunk_index)
+);
 CREATE TABLE IF NOT EXISTS modis_publication (
   id INTEGER PRIMARY KEY, completed BOOLEAN NOT NULL,
   start_month INTEGER NOT NULL, end_month INTEGER NOT NULL
@@ -72,24 +77,63 @@ def export_year(con, source, table, year, destination):
     return expected
 
 
+def csv_batches(csv_path, batch_rows=25_000):
+    """The exported columns are numeric or ISO dates, so each CSV line is one row."""
+    with csv_path.open('rb') as file:
+        header = file.readline()
+        if not header:
+            raise ValueError(f'empty CSV export: {csv_path}')
+        index = 0
+        while True:
+            lines = []
+            for _ in range(batch_rows):
+                line = file.readline()
+                if not line:
+                    break
+                lines.append(line)
+            if not lines:
+                break
+            yield index, len(lines), b''.join(lines)
+            index += 1
+
+
 def import_csv(connection, table, columns, csv_path, year, expected):
+    prior = connection.execute(
+        'SELECT row_count FROM modis_import_progress WHERE year = %s AND table_name = %s',
+        (year, table),
+    ).fetchone()
+    if prior:
+        if prior[0] != expected:
+            raise ValueError(f'{table} {year}: source row count changed since the previous import')
+        return False
+    completed = dict(connection.execute(
+        'SELECT chunk_index, row_count FROM modis_import_chunks WHERE year = %s AND table_name = %s',
+        (year, table),
+    ).fetchall())
+    total = 0
+    seen = set()
+    for index, row_count, data in csv_batches(csv_path):
+        total += row_count
+        seen.add(index)
+        if index in completed:
+            if completed[index] != row_count:
+                raise ValueError(f'{table} {year}: source changed at chunk {index}')
+            continue
+        with connection.transaction():
+            with connection.cursor() as cursor:
+                with cursor.copy(f'COPY {table} ({columns}) FROM STDIN WITH (FORMAT csv)') as copy:
+                    copy.write(data)
+                cursor.execute(
+                    'INSERT INTO modis_import_chunks (year, table_name, chunk_index, row_count) VALUES (%s, %s, %s, %s)',
+                    (year, table, index, row_count),
+                )
+        if index % 20 == 0:
+            print(f'{table} {year}: {total:,}/{expected:,} rows processed', flush=True)
+    if total != expected or set(completed) - seen:
+        raise ValueError(f'{table} {year}: source export changed; expected {expected}, found {total}')
     with connection.transaction():
         with connection.cursor() as cursor:
-            cursor.execute("SELECT row_count FROM modis_import_progress WHERE year = %s AND table_name = %s", (year, table))
-            prior = cursor.fetchone()
-            if prior:
-                if prior[0] != expected:
-                    raise ValueError(f"{table} {year}: source row count changed since the previous import")
-                return False
-            with cursor.copy(f"COPY {table} ({columns}) FROM STDIN WITH (FORMAT csv, HEADER true)") as copy:
-                with csv_path.open('rb') as file:
-                    while chunk := file.read(8 * 1024 * 1024):
-                        copy.write(chunk)
-            cursor.execute(f"SELECT count(*) FROM {table} WHERE {'year' if table == 'modis_monthly' else 'EXTRACT(YEAR FROM date)'} = %s", (year,))
-            actual = cursor.fetchone()[0]
-            if actual != expected:
-                raise ValueError(f"{table} {year}: imported {actual} rows, expected {expected}")
-            cursor.execute("INSERT INTO modis_import_progress (year, table_name, row_count) VALUES (%s, %s, %s)",
+            cursor.execute('INSERT INTO modis_import_progress (year, table_name, row_count) VALUES (%s, %s, %s)',
                            (year, table, expected))
     return True
 
@@ -139,7 +183,7 @@ def main():
                     if import_csv(pg, sql_table, columns, csv_path, year, expected):
                         print(f'{sql_table} {year}: {expected:,} rows', flush=True)
         if args.pilot_year is not None:
-            print(f'Pilot year {args.pilot_year} verified; publication remains inactive. Run again without --pilot-year to finish.', flush=True)
+            print(f'Pilot year {args.pilot_year} imported; publication remains inactive. Run again without --pilot-year to finish.', flush=True)
             return
         with pg.transaction():
             with pg.cursor() as cursor:
@@ -147,6 +191,18 @@ def main():
                 cursor.execute('SELECT count(*) FROM modis_month_validity')
                 if cursor.fetchone()[0] != len(months):
                     raise ValueError('MODIS coverage import is incomplete')
+        for table in ('modis_monthly', 'modis_daily'):
+            expected = pg.execute(
+                'SELECT sum(row_count) FROM modis_import_progress WHERE table_name = %s',
+                (table,),
+            ).fetchone()[0]
+            committed = pg.execute(
+                'SELECT sum(row_count) FROM modis_import_chunks WHERE table_name = %s',
+                (table,),
+            ).fetchone()[0]
+            if committed != expected:
+                raise ValueError(f'{table}: committed {committed} rows, expected {expected}')
+            print(f'{table}: verified {committed:,} committed rows', flush=True)
         pg.execute('CREATE INDEX IF NOT EXISTS modis_monthly_box_idx ON modis_monthly (lat, lon, month_key)')
         pg.execute('CREATE INDEX IF NOT EXISTS modis_daily_box_idx ON modis_daily (lat, lon, date)')
         with pg.transaction():
