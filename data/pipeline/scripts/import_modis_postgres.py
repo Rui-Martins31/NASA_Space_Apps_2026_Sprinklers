@@ -203,7 +203,9 @@ def main():
             if committed != expected:
                 raise ValueError(f'{table}: committed {committed} rows, expected {expected}')
             print(f'{table}: verified {committed:,} committed rows', flush=True)
-        pg.execute("SET statement_timeout = '3600s'")
+        # A global index over the full archive can exceed an hour on Starter.
+        # TiDB documents 0 as disabling the session statement timeout.
+        pg.execute('SET statement_timeout = 0')
         pg.execute('CREATE INDEX IF NOT EXISTS modis_monthly_box_idx ON modis_monthly (lat, lon, month_key)')
         pg.execute('CREATE INDEX IF NOT EXISTS modis_daily_box_idx ON modis_daily (lat, lon, date)')
         with pg.transaction():
