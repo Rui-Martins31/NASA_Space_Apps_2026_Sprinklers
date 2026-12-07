@@ -70,6 +70,14 @@ class PostgresDatabase:
             f"WHERE {where} AND month_key BETWEEN %s AND %s",
             (*bounds, _month_key(first_month), _month_key(last_month)))
 
+    def monthly_cells(self, box, month_key):
+        """Active MODIS grid cells for one month, with their cell-day totals."""
+        where, bounds = self._box(box)
+        return self._query(
+            f"SELECT lat, lon, cell_days FROM {self.tables['monthly']} "
+            f"WHERE {where} AND month_key = %s",
+            (*bounds, month_key))
+
     def chunk_metrics(self, metric, box, date_time_from, date_time_to):
         raise DataUnavailable(config.ERROR_METRIC_NO_REAL_DATA.format(metric=metric))
 

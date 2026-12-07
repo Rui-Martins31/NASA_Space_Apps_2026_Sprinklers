@@ -144,6 +144,26 @@ export function addHotspotLayers(map: maplibregl.Map) {
   })
 }
 
+/** Monthly MODIS grid cells. These dots are aggregated cell-days, not fire detections. */
+export function addMonthlyCellLayers(map: maplibregl.Map) {
+  map.addSource('monthly-cells', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+  const radius: maplibregl.ExpressionSpecification =
+    ['interpolate', ['linear'], ['get', 'cell_days'], 1, 3, 5, 5, 15, 8, 31, 11]
+  map.addLayer({
+    id: 'monthly-cells-glow', type: 'circle', source: 'monthly-cells',
+    paint: { 'circle-color': EMBER, 'circle-radius': ['*', radius, 2.2],
+      'circle-blur': 1, 'circle-opacity': 0.35, 'circle-pitch-alignment': 'map' },
+  })
+  map.addLayer({
+    id: 'monthly-cells-dot', type: 'circle', source: 'monthly-cells',
+    paint: { 'circle-color': ['interpolate', ['linear'], ['get', 'cell_days'],
+      1, EMBER, 10, '#ffb347', 25, '#ffe45c'],
+      'circle-radius': radius, 'circle-opacity': 0.9,
+      'circle-stroke-color': '#25140a', 'circle-stroke-width': 0.7,
+      'circle-pitch-alignment': 'map' },
+  })
+}
+
 /**
  * Replay: show only hotspots detected up to `replayTime`; each one appears at
  * full strength and fades over `fadeMs`. `replayTime === null` restores the

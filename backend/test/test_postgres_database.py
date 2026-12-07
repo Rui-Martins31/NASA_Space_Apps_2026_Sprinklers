@@ -64,6 +64,18 @@ class PostgresDatabaseTest(unittest.TestCase):
     def test_area_without_activity_counts_zero(self):
         self.assertEqual(self.post("calendar", lon=0).json["calendar"][0]["count"], 0)
 
+    def test_monthly_cells_map_uses_same_circle_as_calendar(self):
+        response = self.post("monthly-cells")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["total_cells"], 2)
+        self.assertEqual(sum(row["cell_days"] for row in response.json["cells"]), 7)
+        self.assertFalse(response.json["truncated"])
+        self.assertEqual(self.post("monthly-cells", lon=0).json["cells"], [])
+
+    def test_monthly_cells_requires_one_month(self):
+        response = self.post("monthly-cells", date_time_to="2020-02-01")
+        self.assertEqual(response.status_code, 400)
+
     def test_daily_breakdown_is_unavailable_in_monthly_release(self):
         result = self.post("cal_02")
         self.assertEqual(result.status_code, 503)
@@ -89,6 +101,7 @@ class PostgresDatabaseTest(unittest.TestCase):
         self.assertEqual(response.json['unit'], 'cell_days')
         self.assertEqual(response.json['coverage'], {'from': '2020-01-01', 'to': '2020-01-31'})
         self.assertFalse(response.json['individual_hotspots'])
+        self.assertTrue(response.json['monthly_cells'])
         self.assertIn('calendar', response.json['features'])
         self.assertNotIn('cal_02', response.json['features'])
         self.assertNotIn('hotspots', response.json['features'])

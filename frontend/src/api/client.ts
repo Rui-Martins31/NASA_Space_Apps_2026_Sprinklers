@@ -14,6 +14,7 @@ export interface Capabilities {
   coverage: { from: string; to: string }
   features: string[]
   individual_hotspots: boolean
+  monthly_cells?: boolean
 }
 
 export async function fetchCapabilities(): Promise<Capabilities> {

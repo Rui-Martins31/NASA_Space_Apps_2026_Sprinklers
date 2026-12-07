@@ -92,5 +92,7 @@ export async function mockFetch(feature: Feature, req: ApiRequest): Promise<ApiR
       return { feature, hotspots: buildHotspots(req, calendar) }
     case 'all':
       return { feature, calendar, anomalies: buildAnomalies(calendar) }
+    case 'monthly-cells':
+      throw new Error('Monthly MODIS cells are unavailable in demo mode')
   }
 }

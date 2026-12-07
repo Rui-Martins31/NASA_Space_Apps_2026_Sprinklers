@@ -2,7 +2,7 @@
 // If the backend changes a field, change it here first: TypeScript will
 // then point at every place in the UI that needs updating.
 
-export type Feature = 'all' | 'calendar' | 'anomalies' | 'hotspots'
+export type Feature = 'all' | 'calendar' | 'anomalies' | 'hotspots' | 'monthly-cells'
 
 export type ConfidenceClass = 'low' | 'nominal' | 'high'
 
@@ -48,11 +48,21 @@ export interface Hotspot {
   confidence_class: ConfidenceClass
 }
 
+/** A MODIS 0.01° grid cell with activity in one month; never a fire point. */
+export interface ModisCell {
+  lat: number
+  lon: number
+  cell_days: number
+}
+
 export interface ApiResponse {
   feature: Feature
   calendar?: CalendarEntry[]
   anomalies?: AnomalyEntry[]
   hotspots?: Hotspot[]
+  cells?: ModisCell[]
+  total_cells?: number
+  truncated?: boolean
 }
 
 export interface Place {

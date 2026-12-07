@@ -5,8 +5,9 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useApp } from '../store'
 import { circlePolygon, zoomForRadius } from '../lib/geo'
 import { isPhone, PHONE_TOP_BAR_PX } from '../lib/responsive'
-import { addBaseLayers, addHotspotLayers, EMBER, replayFadeMs, setBasemap, setHotspotReplay, setTerrain } from '../lib/mapLayers'
+import { addBaseLayers, addHotspotLayers, addMonthlyCellLayers, EMBER, replayFadeMs, setBasemap, setHotspotReplay, setTerrain } from '../lib/mapLayers'
 import { MAP_PIXEL_RATIO, REDUCED_MOTION } from '../lib/perf'
+import { monthName, translate } from '../i18n'
 
 // Free dark basemap (CARTO Dark Matter, OpenStreetMap data, attribution shown on the map).
 const STYLE_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
@@ -43,6 +44,11 @@ export default function GlobeMap() {
   const place = useApp((s) => s.place)
   const radiusKm = useApp((s) => s.radiusKm)
   const hotspots = useApp((s) => s.hotspots)
+  const modisCells = useApp((s) => s.modisCells)
+  const modisCellsWindow = useApp((s) => s.modisCellsWindow)
+  const modisCellsLoading = useApp((s) => s.modisCellsLoading)
+  const modisCellsTruncated = useApp((s) => s.modisCellsTruncated)
+  const lang = useApp((s) => s.lang)
   const view = useApp((s) => s.view)
   const basemap = useApp((s) => s.basemap)
   const terrain3d = useApp((s) => s.terrain3d)
@@ -77,6 +83,19 @@ export default function GlobeMap() {
         paint: { 'line-color': EMBER, 'line-width': 1.5, 'line-dasharray': [3, 2], 'line-opacity': 0.9 },
       })
       addHotspotLayers(map)
+      addMonthlyCellLayers(map)
+
+      map.on('click', 'monthly-cells-dot', (event) => {
+        const feature = event.features?.[0]
+        if (!feature || feature.geometry.type !== 'Point') return
+        const days = Number(feature.properties?.cell_days ?? 0)
+        new maplibregl.Popup({ offset: 12 })
+          .setLngLat(feature.geometry.coordinates as [number, number])
+          .setText(translate(useApp.getState().lang, 'map.monthlyCellPopup', { count: days }))
+          .addTo(map)
+      })
+      map.on('mouseenter', 'monthly-cells-dot', () => { map.getCanvas().style.cursor = 'pointer' })
+      map.on('mouseleave', 'monthly-cells-dot', () => { map.getCanvas().style.cursor = '' })
 
       readyRef.current = true
       const s = useApp.getState()
@@ -84,6 +103,7 @@ export default function GlobeMap() {
       setTerrain(map, s.terrain3d)
       syncArea()
       syncHotspots()
+      syncModisCells()
     })
 
     // Intro spin: one turn, time-based so it runs at the same speed on 60 Hz and 120 Hz screens.
@@ -172,6 +192,17 @@ export default function GlobeMap() {
     syncReplay()
   }
 
+  function syncModisCells() {
+    const map = mapRef.current
+    if (!map || !readyRef.current) return
+    const src = map.getSource('monthly-cells') as maplibregl.GeoJSONSource | undefined
+    src?.setData({ type: 'FeatureCollection', features: (useApp.getState().modisCells ?? []).map((cell) => ({
+      type: 'Feature',
+      properties: { cell_days: cell.cell_days },
+      geometry: { type: 'Point', coordinates: [cell.lon, cell.lat] },
+    })) })
+  }
+
   function syncReplay() {
     const map = mapRef.current
     if (!map || !readyRef.current) return
@@ -231,6 +262,11 @@ export default function GlobeMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotspots])
 
+  useEffect(() => {
+    syncModisCells()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modisCells])
+
   // 6. Satellite / dark basemap
   useEffect(() => {
     if (mapRef.current && readyRef.current) setBasemap(mapRef.current, basemap)
@@ -248,6 +284,16 @@ export default function GlobeMap() {
   return (
     <div className="absolute inset-0">
       <div ref={container} className="h-full w-full" aria-label="Interactive globe" />
+      {modisCellsWindow && (
+        <div className="pointer-events-none absolute bottom-20 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-ink-900/90 px-3 py-2 text-center text-xs text-fg ring-1 ring-line backdrop-blur-sm">
+          <strong>MODIS · {monthName(modisCellsWindow.month, lang, 'long')} {modisCellsWindow.year}</strong>
+          <span className="ml-2 text-fg-muted">
+            {modisCellsLoading ? translate(lang, 'map.monthlyCellsLoading') :
+              translate(lang, 'map.monthlyCellsCount', { count: modisCells?.length ?? 0 })}
+            {modisCellsTruncated && ` · ${translate(lang, 'map.monthlyCellsTruncated')}`}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

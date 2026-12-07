@@ -7,7 +7,7 @@ import { translate, type Lang } from './i18n'
 import { fetchMetric, MetricMissing, type MetricResponse } from './api/metrics'
 import { DEFAULT_SELECTION } from './lib/metricsCatalog'
 import { LITE } from './lib/perf'
-import type { AnomalyEntry, AreaQuery, CalendarEntry, Hotspot, Place, View } from './types'
+import type { AnomalyEntry, AreaQuery, CalendarEntry, Hotspot, ModisCell, Place, View } from './types'
 
 /** First day of the archive; early months can be selected in shorter periods. */
 export const DATA_START = '2000-11-01'
@@ -71,6 +71,10 @@ interface AppState {
   hotspots: Hotspot[] | null
   hotspotsLoading: boolean
   hotspotWindow: HotspotWindow | null
+  modisCells: ModisCell[] | null
+  modisCellsLoading: boolean
+  modisCellsWindow: HotspotWindow | null
+  modisCellsTruncated: boolean
 
   view: View | null // which result panel is open
   panelCollapsed: boolean // phone layout: area panel folded down to its header
@@ -95,6 +99,7 @@ interface AppState {
   analyze: () => Promise<void>
   loadHotspots: (window?: HotspotWindow) => Promise<void>
   clearHotspots: () => void
+  loadModisCells: (window: HotspotWindow) => Promise<void>
   setBasemap: (b: 'dark' | 'satellite') => void
   setTerrain3d: (on: boolean) => void
   setReplay: (time: number | null, playing?: boolean) => void
@@ -114,6 +119,7 @@ function request(s: AppState, extra: Partial<AreaQuery> = {}): AreaQuery {
 }
 
 const noHotspots = { hotspots: null, hotspotWindow: null, replayTime: null, replayPlaying: false }
+const noModisCells = { modisCells: null, modisCellsWindow: null, modisCellsLoading: false, modisCellsTruncated: false }
 const noTotal = { hotspotTotal: null, hotspotTotalStatus: 'idle' as const }
 
 export const useApp = create<AppState>((set, get) => ({
@@ -125,6 +131,7 @@ export const useApp = create<AppState>((set, get) => ({
     features: ['calendar', 'cal_01', 'cal_03', 'cal_04', 'cal_05',
       'cal_06', 'cal_07', 'cal_08', 'esp_01', 'esp_02', 'esp_03', 'esp_06'],
     individual_hotspots: false,
+    monthly_cells: true,
   },
   loadCapabilities: async () => {
     if (usingMock) return
@@ -145,6 +152,10 @@ export const useApp = create<AppState>((set, get) => ({
   hotspots: null,
   hotspotsLoading: false,
   hotspotWindow: null,
+  modisCells: null,
+  modisCellsLoading: false,
+  modisCellsWindow: null,
+  modisCellsTruncated: false,
   view: null,
   panelCollapsed: false,
   calendarScale: 'absolute',
@@ -168,9 +179,9 @@ export const useApp = create<AppState>((set, get) => ({
   },
   // A new place or new parameters make old results stale.
   setPlace: (place) =>
-    set({ place, status: 'idle', calendar: null, anomalies: null, view: null, panelCollapsed: false, ...noHotspots, ...noTotal }),
-  setRadius: (radiusKm) => set({ radiusKm, status: 'idle', ...noHotspots, ...noTotal }),
-  setDates: (dateFrom, dateTo) => set({ dateFrom, dateTo, status: 'idle', ...noHotspots, ...noTotal }),
+    set({ place, status: 'idle', calendar: null, anomalies: null, view: null, panelCollapsed: false, ...noHotspots, ...noModisCells, ...noTotal }),
+  setRadius: (radiusKm) => set({ radiusKm, status: 'idle', ...noHotspots, ...noModisCells, ...noTotal }),
+  setDates: (dateFrom, dateTo) => set({ dateFrom, dateTo, status: 'idle', ...noHotspots, ...noModisCells, ...noTotal }),
   setBasemap: (basemap) => set({ basemap }),
   setTerrain3d: (terrain3d) => set({ terrain3d }),
   setReplay: (replayTime, playing) => set({ replayTime, replayPlaying: playing ?? (replayTime !== null && get().replayPlaying) }),
@@ -178,6 +189,24 @@ export const useApp = create<AppState>((set, get) => ({
   setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
   setCalendarScale: (calendarScale) => set({ calendarScale }),
   clearHotspots: () => set(noHotspots),
+  loadModisCells: async (window) => {
+    const s = get()
+    if (!s.place || !s.capabilities?.monthly_cells) return
+    const key = `${s.place.lat},${s.place.lon},${s.radiusKm},${window.from},${window.to}`
+    set({ modisCells: null, modisCellsWindow: window, modisCellsLoading: true, modisCellsTruncated: false })
+    try {
+      const res = await fetchFeature('monthly-cells', request(s, { dateFrom: window.from, dateTo: window.to }))
+      const current = get()
+      const currentWindow = current.modisCellsWindow
+      if (!current.place || !currentWindow ||
+          `${current.place.lat},${current.place.lon},${current.radiusKm},${currentWindow.from},${currentWindow.to}` !== key) return
+      set({ modisCells: res.cells ?? [], modisCellsLoading: false, modisCellsTruncated: res.truncated ?? false })
+    } catch (e) {
+      if (get().modisCellsWindow !== window) return
+      set({ modisCellsLoading: false })
+      toast.error(translate(get().lang, 'toast.monthlyCellsFailed'), { description: (e as Error).message })
+    }
+  },
   setMetricSelection: (metricSelection) => {
     try {
       localStorage.setItem('firecal-metrics', JSON.stringify(metricSelection))

@@ -37,6 +37,7 @@ def create_app(database):
             "features": sorted(config.REAL_DATA_FEATURES if real else
                                set(config.FEATURES + config.METRICS) - set(config.METRICS_NOT_AVAILABLE)),
             "individual_hotspots": not real,
+            "monthly_cells": real and hasattr(database, "monthly_cells"),
         })
 
     @app.errorhandler(DataUnavailable)
@@ -112,6 +113,20 @@ def create_app(database):
             }
 
         return handle("calendar", build)
+
+    @app.post("/api/monthly-cells")
+    def api_monthly_cells():
+        try:
+            query = parse_query(request.get_json(silent=True), "monthly-cells")
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 400
+        if not hasattr(database, "monthly_cells"):
+            raise DataUnavailable(config.ERROR_NO_HOTSPOTS)
+        start, end = query["date_time_from"], query["date_time_to"]
+        if (start.year, start.month) != (end.year, end.month):
+            return jsonify({"error": "monthly-cells requires a single month"}), 400
+        database.check_feature("calendar", query)
+        return jsonify({"feature": "monthly-cells", **features.monthly_cells(database, query)})
 
     @app.post("/api/anomalies")
     def api_anomalies():

@@ -30,6 +30,17 @@ def calendar(database, query):
     return [{"year": y, "month": m, "count": totals[(y, m)]} for y, m in months]
 
 
+def monthly_cells(database, query):
+    """Map the active 0.01° cells of one complete MODIS month, never individual fires."""
+    year, month = query["date_time_from"].year, query["date_time_from"].month
+    rows = [r for r in database.monthly_cells(query_box(query), year * 100 + month)
+            if in_circle(query, r["lat"], r["lon"])]
+    rows.sort(key=lambda r: r["cell_days"], reverse=True)
+    limit = config.MAX_MONTHLY_MAP_CELLS
+    return {"year": year, "month": month,
+            "cells": rows[:limit], "total_cells": len(rows), "truncated": len(rows) > limit}
+
+
 def anomalies(database, query, calendar_rows=None):
     """Each month of the calendar next to the circle's reference mean for that month."""
     rows = calendar_rows if calendar_rows is not None else calendar(database, query)

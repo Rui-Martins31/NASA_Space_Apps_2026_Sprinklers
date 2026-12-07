@@ -17,6 +17,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
   const t = useT()
   const capabilities = useApp((s) => s.capabilities)
   const hasHotspots = capabilities?.individual_hotspots === true
+  const hasMonthlyCells = capabilities?.monthly_cells === true
   const lang = useApp((s) => s.lang)
   const kind = useApp((s) => s.calendarScale)
   const setKind = useApp((s) => s.setCalendarScale)
@@ -70,6 +71,16 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
     if (!hasHotspots) {
       setSelectedKey(`${c.year}-${c.month}`)
       setHover(c)
+      if (hasMonthlyCells) {
+        const from = `${c.year}-${String(c.month).padStart(2, '0')}-01`
+        const lastDay = new Date(c.year, c.month, 0).getDate()
+        const to = `${c.year}-${String(c.month).padStart(2, '0')}-${lastDay}`
+        void useApp.getState().loadModisCells({ from, to: to > dateTo ? dateTo : to, year: c.year, month: c.month })
+        if (isPhone) {
+          useApp.getState().openView(null)
+          useApp.getState().setPanelCollapsed(true)
+        }
+      }
       return
     }
     if (isPhone && armed !== c) {
