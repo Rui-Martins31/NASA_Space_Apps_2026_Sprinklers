@@ -3,6 +3,7 @@ WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+COPY spec/metricas_modis_viirs.csv /app/spec/metricas_modis_viirs.csv
 RUN npm run build
 
 FROM python:3.12-slim
