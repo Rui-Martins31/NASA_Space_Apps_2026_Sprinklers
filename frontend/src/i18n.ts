@@ -109,6 +109,7 @@ const en = {
 
   // calendar
   'cal.latest': 'latest',
+  'cal.analyzeMonth': 'Analyze this month',
   'cal.tapAgain': 'Tap again to see this month on the map',
   'cal.vsMean': 'vs mean {month}',
   'cal.toDate': 'to date',
@@ -305,6 +306,7 @@ const pt: Record<TKey, string> = {
   'export.saveAs': 'Descarregar este gráfico',
 
   'cal.latest': 'mais recente',
+  'cal.analyzeMonth': 'Analisar este mês',
   'cal.tapAgain': 'Toque de novo para ver este mês no mapa',
   'cal.vsMean': 'vs média de {month}',
   'cal.toDate': 'até à data',
@@ -401,6 +403,7 @@ const MODIS_COPY: Record<Lang, Partial<Record<TKey, string>>> = {
   en: {
     'range.all': 'Continuous record',
     'empty.fullRecord': 'Use continuous record',
+    'cal.clickHint': 'Click a month to inspect its total. Individual detection points are not published.',
     'brand.sub': 'MODIS · cell-days',
     'hero.title': 'MODIS fire activity, 2000–2025.',
     'hero.sub': 'Search a place to explore days with eligible fire detections.',
@@ -421,6 +424,7 @@ const MODIS_COPY: Record<Lang, Partial<Record<TKey, string>>> = {
   pt: {
     'range.all': 'Registo contínuo',
     'empty.fullRecord': 'Usar registo contínuo',
+    'cal.clickHint': 'Clique num mês para consultar o total. Os pontos de deteção individuais não estão publicados.',
     'brand.sub': 'MODIS · células-dia',
     'hero.title': 'Atividade de fogo MODIS, 2000–2025.',
     'hero.sub': 'Pesquise um local para explorar dias com deteções de fogo elegíveis.',

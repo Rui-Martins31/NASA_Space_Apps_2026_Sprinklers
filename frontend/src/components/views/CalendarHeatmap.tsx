@@ -12,7 +12,7 @@ const HATCH = 'repeating-linear-gradient(45deg, #161b23 0 3px, #2c333f 3px 5px)'
 // - color: count (log classes), relative to the area's peak, or anomaly vs the month mean
 // - totals per year on the right, mean per month at the bottom
 // - peak month outlined in white, current month in ember, no-data cells hatched
-// - click a month to show its hotspots on the map
+// - click a month to inspect its total; demo data can also show hotspots
 export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[] }) {
   const t = useT()
   const capabilities = useApp((s) => s.capabilities)
@@ -24,6 +24,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
   const filtered = useApp((s) => s.hotspotWindow)
   const anomalies = useApp((s) => s.anomalies)
   const [hover, setHover] = useState<CalendarEntry | null>(null)
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
   // Phones have no hover and the panel covers the map: the first tap shows the
   // month's numbers, a second tap on the same month shows it on the map.
   const isPhone = useIsPhone()
@@ -49,9 +50,10 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
 
   const startY = Number(DATA_START.slice(0, 4))
   const startM = Number(DATA_START.slice(5, 7))
+  const selected = selectedKey ? byKey.get(selectedKey) ?? null : null
 
   // Readout (C3): count and difference from the mean of the same month
-  const info = hover ?? last
+  const info = hover ?? selected ?? last
   const frac = info ? monthFraction(info, dateTo) : 1
   const mean = info ? means[info.month - 1] * frac : 0
   const diff = info ? info.count - mean : 0
@@ -65,18 +67,30 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
   }
 
   function tap(c: CalendarEntry) {
+    if (!hasHotspots) {
+      setSelectedKey(`${c.year}-${c.month}`)
+      setHover(c)
+      return
+    }
     if (isPhone && armed !== c) {
       setArmed(c)
       setHover(c)
       return
     }
-    if (!hasHotspots) return
     showOnMap(c)
     if (isPhone) {
       // give the map the screen: close the results and fold the area sheet
       useApp.getState().openView(null)
       useApp.getState().setPanelCollapsed(true)
     }
+  }
+
+  function analyzeMonth(c: CalendarEntry) {
+    const from = `${c.year}-${String(c.month).padStart(2, '0')}-01`
+    const to = `${c.year}-${String(c.month).padStart(2, '0')}-${String(new Date(c.year, c.month, 0).getDate()).padStart(2, '0')}`
+    const app = useApp.getState()
+    app.setDates(from < app.dateFrom ? app.dateFrom : from, to > app.dateTo ? app.dateTo : to)
+    void app.analyze()
   }
 
   const legend = [...(scale.zero ? [scale.zero] : []), ...scale.classes]
@@ -111,12 +125,17 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
             <div>
               <div className="text-[11px] uppercase tracking-[0.08em] text-fg-muted">
                 {monthName(info.month, lang, 'long')} {info.year}
-                {info === last && !hover && ` · ${t('cal.latest')}`}
+                {info === last && !hover && !selected && ` · ${t('cal.latest')}`}
               </div>
               {hasHotspots && isPhone && armed && armed === hover && <div className="text-[11px] text-ember-300">{t('cal.tapAgain')}</div>}
               <div className="font-mono text-xl">
                 {fmt(info.count)} <span className="text-sm text-fg-muted">{t('hotspots')}</span>
               </div>
+              {!hasHotspots && selected && info === selected && (
+                <button onClick={() => analyzeMonth(selected)} className="mt-1 text-xs text-ember-300 underline underline-offset-2 hover:text-ember-200">
+                  {t('cal.analyzeMonth')}
+                </button>
+              )}
             </div>
             <div className="text-right">
               <div className={clsx('font-mono text-lg', diff > 0.5 ? 'text-ember-300' : diff < -0.5 ? 'text-cool-400' : 'text-fg')}>
@@ -170,14 +189,14 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
               const color = k < 0 ? scale.zero!.color : scale.classes[k].color
               const isPeak = c === peak && c.count > 0
               const isLast = c === last
-              const isFiltered = filtered?.year === c.year && filtered?.month === c.month
+              const isFiltered = (filtered?.year === c.year && filtered?.month === c.month) || selectedKey === `${c.year}-${c.month}`
               return (
                 <button
                   key={i}
                   onMouseEnter={() => setHover(c)}
                   onFocus={() => setHover(c)}
                   onClick={() => tap(c)}
-                  disabled={!hasHotspots}
+                  aria-pressed={!hasHotspots ? isFiltered : undefined}
                   aria-label={`${monthName(m, lang, 'long')} ${y}: ${c.count} ${t('hotspots')}`}
                   className={clsx(
                     'relative h-[15px] rounded-[3px] outline-none max-sm:h-5 transition-[box-shadow] duration-100',
@@ -232,7 +251,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
           <span className="text-fg">
             {t('cal.scale')}: {t(`cal.scale.${kind}`)}.
           </span>{' '}
-          {t(`cal.scaleNote.${kind}`)} {hasHotspots && t('cal.clickHint')}
+          {t(`cal.scaleNote.${kind}`)} {t('cal.clickHint')}
         </p>
         <p className="text-[11px] text-fg-muted">{t('cal.footnote')}</p>
       </div>

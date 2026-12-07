@@ -228,11 +228,16 @@ export const useApp = create<AppState>((set, get) => ({
     }
     try {
       let res
-      try {
-        res = await fetchFeature('all', q)
-      } catch {
-        // A real-data backend may have a calendar but no historical reference yet.
+      if (!usingMock && !s.capabilities?.features.includes('all')) {
+        // The monthly MODIS release publishes its calendar, not /api/all.
         res = await fetchFeature('calendar', q)
+      } else {
+        try {
+          res = await fetchFeature('all', q)
+        } catch {
+          // A real-data backend may have a calendar but no historical reference yet.
+          res = await fetchFeature('calendar', q)
+        }
       }
       set({ status: 'ready', calendar: res.calendar ?? [], anomalies: res.anomalies ?? null, view: get().view ?? 'calendar' })
     } catch (e) {
