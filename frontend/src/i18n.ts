@@ -399,11 +399,13 @@ const DICTS: Record<Lang, Record<TKey, string>> = { en, pt }
 
 const MODIS_COPY: Record<Lang, Partial<Record<TKey, string>>> = {
   en: {
+    'range.all': 'Continuous record',
+    'empty.fullRecord': 'Use continuous record',
     'brand.sub': 'MODIS · cell-days',
     'hero.title': 'MODIS fire activity, 2000–2025.',
     'hero.sub': 'Search a place to explore days with eligible fire detections.',
     'hotspots': 'cell-days',
-    'panel.info': 'MODIS Terra and Aqua monthly totals, counted as active 0.01° grid cells per day. Daily breakdowns, VIIRS and calibrated counts are not yet published.',
+    'panel.info': 'MODIS Terra and Aqua monthly totals. The continuous period begins in May 2002; earlier months can be selected separately because four months have incomplete coverage. Daily breakdowns and VIIRS are not yet published.',
     'kpi.totalSub': 'MODIS cell-days in the period',
     'kpi.avgSub': 'cell-days per year',
     'kpi.peakYear': 'Peak year: {year} ({count} cell-days)',
@@ -417,11 +419,13 @@ const MODIS_COPY: Record<Lang, Partial<Record<TKey, string>>> = {
     'report.monthlyMeans': 'Mean cell-days per month',
   },
   pt: {
+    'range.all': 'Registo contínuo',
+    'empty.fullRecord': 'Usar registo contínuo',
     'brand.sub': 'MODIS · células-dia',
     'hero.title': 'Atividade de fogo MODIS, 2000–2025.',
     'hero.sub': 'Pesquise um local para explorar dias com deteções de fogo elegíveis.',
     'hotspots': 'células-dia',
-    'panel.info': 'Totais mensais MODIS Terra e Aqua, contados como células de 0,01° ativas por dia. A discriminação diária, VIIRS e contagens calibradas ainda não estão publicados.',
+    'panel.info': 'Totais mensais MODIS Terra e Aqua. O período contínuo começa em maio de 2002; os meses anteriores podem ser selecionados separadamente porque quatro meses têm cobertura incompleta. Os dados diários e VIIRS ainda não estão publicados.',
     'kpi.totalSub': 'células-dia MODIS no período',
     'kpi.avgSub': 'células-dia por ano',
     'kpi.peakYear': 'Ano de pico: {year} ({count} células-dia)',

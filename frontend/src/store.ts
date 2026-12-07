@@ -9,8 +9,10 @@ import { DEFAULT_SELECTION } from './lib/metricsCatalog'
 import { LITE } from './lib/perf'
 import type { AnomalyEntry, AreaQuery, CalendarEntry, Hotspot, Place, View } from './types'
 
-/** First day of the satellite record (MODIS Terra). */
+/** First day of the archive; early months can be selected in shorter periods. */
 export const DATA_START = '2000-11-01'
+/** First month of the longest uninterrupted, fully observed period. */
+export const CONTINUOUS_START = '2002-05-01'
 /** Last complete day in the published MODIS lote 1 archive. */
 export const DATA_END = '2025-12-31'
 export const MAX_MAP_POINTS = 5000
@@ -132,7 +134,7 @@ export const useApp = create<AppState>((set, get) => ({
   lang: initialLang(),
   place: null,
   radiusKm: 50,
-  dateFrom: DATA_START,
+  dateFrom: CONTINUOUS_START,
   dateTo: DATA_END,
 
   status: 'idle',
