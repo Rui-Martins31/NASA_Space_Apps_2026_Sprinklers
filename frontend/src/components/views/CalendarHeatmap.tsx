@@ -119,7 +119,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
       </div>
 
       {/* Readout */}
-      <div className="mb-3 flex min-h-[52px] items-end justify-between gap-4 rounded-[10px] bg-ink-800 px-4 py-3 ring-1 ring-line">
+      <div className="mb-3 flex min-h-[96px] items-end justify-between gap-4 rounded-[10px] bg-ink-800 px-4 py-3 ring-1 ring-line">
         {info && (
           <>
             <div>
@@ -131,8 +131,13 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
               <div className="font-mono text-xl">
                 {fmt(info.count)} <span className="text-sm text-fg-muted">{t('hotspots')}</span>
               </div>
-              {!hasHotspots && selected && info === selected && (
-                <button onClick={() => analyzeMonth(selected)} className="mt-1 text-xs text-ember-300 underline underline-offset-2 hover:text-ember-200">
+              {!hasHotspots && (
+                <button
+                  onClick={() => selected && analyzeMonth(selected)}
+                  disabled={!selected || info !== selected}
+                  className={clsx('mt-1 block text-xs text-ember-300 underline underline-offset-2 hover:text-ember-200',
+                    (!selected || info !== selected) && 'invisible')}
+                >
                   {t('cal.analyzeMonth')}
                 </button>
               )}
