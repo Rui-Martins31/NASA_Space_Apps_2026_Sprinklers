@@ -199,7 +199,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
                   aria-pressed={!hasHotspots ? isFiltered : undefined}
                   aria-label={`${monthName(m, lang, 'long')} ${y}: ${c.count} ${t('hotspots')}`}
                   className={clsx(
-                    'relative h-[15px] rounded-[3px] outline-none max-sm:h-5 transition-[box-shadow] duration-100',
+                    'relative h-[15px] cursor-pointer rounded-[3px] outline-none max-sm:h-5 transition-[box-shadow] duration-100',
                     (hover === c || isFiltered) && 'ring-2 ring-fg',
                     isPeak && hover !== c && !isFiltered && 'ring-2 ring-fg/90 ring-offset-1 ring-offset-ink-900',
                     isLast && hover !== c && !isPeak && 'ring-2 ring-ember-500',
