@@ -87,9 +87,9 @@ TLS connection string into `DATABASE_URL` locally; keep it out of Git. Run
 the repository root first. This verifies a representative year without
 publishing, so TiDB storage and request usage can be checked before the full
 import. Then run the script without `--pilot-year` to finish. The importer
-reads the validated lote 1 Parquet, copies one year at a time, verifies row
-counts, and resumes after completed batches. TiDB's transaction memory limit
-requires these smaller batches. It publishes the dataset only when
+reads the validated lote 1 monthly Parquet, copies one year at a time, verifies
+row counts, and resumes after completed batches. TiDB's transaction memory limit
+requires these smaller batches. It publishes the monthly dataset only when
 all years, validity rows, and indexes are present. The import requires this PC
 to remain on until it finishes; later website requests do not.
 
@@ -102,10 +102,11 @@ features so the frontend can hide unsupported actions.
 Anywhere else, setting `DATABASE_URL` is enough; without it the backend serves
 mock data.
 
-This publication contains MODIS cell-day metrics from lote 1 only
+This publication contains MODIS monthly cell-day metrics from lote 1 only
 (`config.DATA_SERIES`). The schema
 can gain VIIRS and later lots after their source files and coverage have been
-validated. Raw source files stay in the source archive, not in the serving SQL
+validated. The validated daily Parquet remains local because its row-based SQL
+copy and index exceeded the free TiDB quota. Raw source files stay in the source archive, not in the serving SQL
 database. Features requiring individual detections or unsupported aggregation
 return 503 until the corresponding data and computation are connected.
 

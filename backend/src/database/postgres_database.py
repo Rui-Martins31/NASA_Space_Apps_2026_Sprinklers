@@ -71,13 +71,7 @@ class PostgresDatabase:
             (*bounds, _month_key(first_month), _month_key(last_month)))
 
     def chunk_metrics(self, metric, box, date_time_from, date_time_to):
-        if metric != "cal_02":
-            raise DataUnavailable(config.ERROR_METRIC_NO_REAL_DATA.format(metric=metric))
-        where, bounds = self._box(box)
-        return self._query(
-            f"SELECT lat, lon, date, 1 AS value FROM {self.tables['daily']} "
-            f"WHERE {where} AND date BETWEEN %s AND %s",
-            (*bounds, date_time_from.date(), date_time_to.date()))
+        raise DataUnavailable(config.ERROR_METRIC_NO_REAL_DATA.format(metric=metric))
 
     def data_range(self):
         rows = self._query(

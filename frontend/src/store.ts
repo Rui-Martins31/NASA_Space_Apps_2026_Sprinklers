@@ -120,8 +120,8 @@ export const useApp = create<AppState>((set, get) => ({
     features: [], individual_hotspots: true,
   } : {
     series: 'modis', unit: 'cell_days', coverage: { from: DATA_START, to: DATA_END },
-    features: ['calendar', 'cal_01', 'cal_02', 'cal_03', 'cal_04', 'cal_05',
-      'cal_06', 'cal_07', 'cal_08', 'cal_10', 'cal_11', 'esp_01', 'esp_02', 'esp_03', 'esp_06'],
+    features: ['calendar', 'cal_01', 'cal_03', 'cal_04', 'cal_05',
+      'cal_06', 'cal_07', 'cal_08', 'esp_01', 'esp_02', 'esp_03', 'esp_06'],
     individual_hotspots: false,
   },
   loadCapabilities: async () => {

@@ -22,19 +22,18 @@ MOCK_DATA_DIR = Path(__file__).parent.parent / "test" / "mock_data"
 # batch; "combined" (MODIS + VIIRS) once VIIRS is validated and imported.
 DATA_SERIES = "modis"
 
-# Tables filled by data/pipeline/scripts/import_modis_postgres.py. They hold a single series, so
-# their names start with it ("modis_monthly", ...).
+# Tables filled by data/pipeline/scripts/import_modis_postgres.py. They hold a single series.
 POSTGRES_TABLES = {
     name: f"{DATA_SERIES}_{name}"
-    for name in ("monthly", "daily", "month_validity", "publication")
+    for name in ("monthly", "month_validity", "publication")
 }
 
-# Features the real data can answer: those built from additive monthly or
-# daily cell-days. Every other feature answers 503.
+# Features the hosted MODIS monthly data can answer. Daily breakdowns remain
+# in the validated local Parquet source until a compact hosted format exists.
 REAL_DATA_FEATURES = {
     "calendar",
-    "cal_01", "cal_02", "cal_03", "cal_04", "cal_05", "cal_06",
-    "cal_07", "cal_08", "cal_10", "cal_11",
+    "cal_01", "cal_03", "cal_04", "cal_05", "cal_06",
+    "cal_07", "cal_08",
     "esp_01", "esp_02", "esp_03", "esp_06",
 }
 

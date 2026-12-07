@@ -45,7 +45,6 @@ def published_tables(completed=True):
     con.execute(f"CREATE TABLE {TABLES['monthly']} AS "
                 "SELECT 0.0 AS lat, 179.9 AS lon, 2020 AS year, 1 AS month, 202001 AS month_key, 3 AS cell_days "
                 "UNION ALL SELECT 0.0, -179.9, 2020, 1, 202001, 4")
-    con.execute(f"CREATE TABLE {TABLES['daily']} AS SELECT 0.0 AS lat, 179.9 AS lon, DATE '2020-01-01' AS date")
     return con
 
 
@@ -65,10 +64,9 @@ class PostgresDatabaseTest(unittest.TestCase):
     def test_area_without_activity_counts_zero(self):
         self.assertEqual(self.post("calendar", lon=0).json["calendar"][0]["count"], 0)
 
-    def test_daily_cell_days(self):
+    def test_daily_breakdown_is_unavailable_in_monthly_release(self):
         result = self.post("cal_02")
-        self.assertEqual(result.status_code, 200)
-        self.assertEqual(result.json["value"][0]["value"], 1)
+        self.assertEqual(result.status_code, 503)
 
     def test_features_without_real_data_answer_503(self):
         for name in ("his_01", "hotspots"):
@@ -92,6 +90,7 @@ class PostgresDatabaseTest(unittest.TestCase):
         self.assertEqual(response.json['coverage'], {'from': '2020-01-01', 'to': '2020-01-31'})
         self.assertFalse(response.json['individual_hotspots'])
         self.assertIn('calendar', response.json['features'])
+        self.assertNotIn('cal_02', response.json['features'])
         self.assertNotIn('hotspots', response.json['features'])
 
 

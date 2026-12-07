@@ -1,4 +1,4 @@
-"""Import validated batch 1 MODIS metrics into PostgreSQL-compatible storage.
+"""Import validated batch 1 MODIS monthly metrics into PostgreSQL-compatible storage.
 
 Usage: DATABASE_URL=... python data/pipeline/scripts/import_modis_postgres.py [data/metrics]
 The source Parquet remains local. Imports resume at the last completed year.
@@ -23,10 +23,6 @@ CREATE TABLE IF NOT EXISTS modis_monthly (
   year INTEGER NOT NULL, month INTEGER NOT NULL, month_key INTEGER NOT NULL,
   cell_days INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS modis_daily (
-  lat DOUBLE PRECISION NOT NULL, lon DOUBLE PRECISION NOT NULL,
-  date DATE NOT NULL
-);
 CREATE TABLE IF NOT EXISTS modis_month_validity (
   year INTEGER NOT NULL, month INTEGER NOT NULL,
   partial BOOLEAN NOT NULL, n_unknown_days INTEGER NOT NULL,
@@ -50,7 +46,7 @@ CREATE TABLE IF NOT EXISTS modis_publication (
 
 def check_source(source):
     """Refuse to import an incomplete publication: every table present, and batch 1 (`lote1`) recorded as completed."""
-    for table in ('l1_cal_monthly', 'l1_cal_daily', 'l1_meta_month_validity', '_runs'):
+    for table in ('l1_cal_monthly', 'l1_meta_month_validity', '_runs'):
         folder = source / table
         if not folder.is_dir() or not next(folder.rglob('*.parquet'), None):
             raise FileNotFoundError(f'missing Parquet table: {folder}')
@@ -63,15 +59,9 @@ def check_source(source):
 def export_year(con, source, table, year, destination):
     source_path = (source / table / '**' / '*.parquet').as_posix().replace("'", "''")
     output_path = destination.as_posix().replace("'", "''")
-    if table == 'l1_cal_monthly':
-        query = ("SELECT lat, lon, year, month, year * 100 + month AS month_key, cell_days "
-                 f"FROM read_parquet('{source_path}', hive_partitioning=true) "
-                 f"WHERE series = 'modis' AND year = {year}")
-    else:
-        query = ("SELECT lat, lon, CAST(date AS DATE) AS date "
-                 f"FROM read_parquet('{source_path}', hive_partitioning=true) "
-                 f"WHERE in_modis AND date >= DATE '{year}-01-01' "
-                 f"AND date < DATE '{year + 1}-01-01'")
+    query = ("SELECT lat, lon, year, month, year * 100 + month AS month_key, cell_days "
+             f"FROM read_parquet('{source_path}', hive_partitioning=true) "
+             f"WHERE series = 'modis' AND year = {year}")
     expected = con.execute(f"SELECT count(*) FROM ({query})").fetchone()[0]
     con.execute(f"COPY ({query}) TO '{output_path}' (FORMAT CSV, HEADER true)")
     return expected
@@ -170,7 +160,6 @@ def main():
         for year in years:
             for parquet_table, sql_table, columns in (
                 ('l1_cal_monthly', 'modis_monthly', 'lat, lon, year, month, month_key, cell_days'),
-                ('l1_cal_daily', 'modis_daily', 'lat, lon, date'),
             ):
                 prior = pg.execute('SELECT row_count FROM modis_import_progress WHERE year = %s AND table_name = %s',
                                    (year, sql_table)).fetchone()
@@ -191,7 +180,7 @@ def main():
                 cursor.execute('SELECT count(*) FROM modis_month_validity')
                 if cursor.fetchone()[0] != len(months):
                     raise ValueError('MODIS coverage import is incomplete')
-        for table in ('modis_monthly', 'modis_daily'):
+        for table in ('modis_monthly',):
             expected = pg.execute(
                 'SELECT sum(row_count) FROM modis_import_progress WHERE table_name = %s',
                 (table,),
@@ -207,7 +196,6 @@ def main():
         # TiDB documents 0 as disabling the session statement timeout.
         pg.execute('SET statement_timeout = 0')
         pg.execute('CREATE INDEX IF NOT EXISTS modis_monthly_box_idx ON modis_monthly (lat, lon, month_key)')
-        pg.execute('CREATE INDEX IF NOT EXISTS modis_daily_box_idx ON modis_daily (lat, lon, date)')
         with pg.transaction():
             with pg.cursor() as cursor:
                 first = months[0][0] * 100 + months[0][1]
