@@ -59,6 +59,7 @@ export default function SearchBar() {
 
   function choose(p: Place) {
     setPlace(p)
+    void useApp.getState().analyze()
     setQuery(p.detail ? `${p.label}, ${p.detail}` : p.label)
     setOpen(false)
     inputRef.current?.blur()

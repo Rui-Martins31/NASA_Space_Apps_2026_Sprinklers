@@ -3,7 +3,7 @@ import NumberFlow from '@number-flow/react'
 import { ArrowRight, CaretDown, CircleNotch, Info } from '@phosphor-icons/react'
 import clsx from 'clsx'
 import { useEffect, useState, type ReactNode } from 'react'
-import { CONTINUOUS_START, DATA_END, DATA_START, useApp } from '../store'
+import { CONTINUOUS_START, DATA_END, DATA_START, RECENT_START, useApp } from '../store'
 import DatePicker from './DatePicker'
 import EmptyState, { totalHotspots } from './EmptyState'
 import { currentVsMean, fmt, referenceMeans, summary } from '../lib/stats'
@@ -19,7 +19,7 @@ function minusYears(iso: string, years: number) {
 }
 
 const RANGES: { label: TKey; from: () => string }[] = [
-  { label: 'range.12m', from: () => minusYears(DATA_END, 1) },
+  { label: 'range.12m', from: () => RECENT_START },
   { label: 'range.5y', from: () => minusYears(DATA_END, 5) },
   { label: 'range.all', from: () => CONTINUOUS_START },
 ]

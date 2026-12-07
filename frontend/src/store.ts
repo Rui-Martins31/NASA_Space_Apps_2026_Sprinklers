@@ -15,6 +15,12 @@ export const DATA_START = '2000-11-01'
 export const CONTINUOUS_START = '2002-05-01'
 /** Last complete day in the published MODIS lote 1 archive. */
 export const DATA_END = '2025-12-31'
+/** First day of the last twelve complete months in the published archive. */
+export const RECENT_START = (() => {
+  const date = new Date(`${DATA_END}T00:00:00Z`)
+  date.setUTCMonth(date.getUTCMonth() - 11, 1)
+  return date.toISOString().slice(0, 10)
+})()
 export const MAX_MAP_POINTS = 5000
 
 export type CalendarScale = 'absolute' | 'relative' | 'anomaly'
@@ -141,7 +147,7 @@ export const useApp = create<AppState>((set, get) => ({
   lang: initialLang(),
   place: null,
   radiusKm: 50,
-  dateFrom: CONTINUOUS_START,
+  dateFrom: RECENT_START,
   dateTo: DATA_END,
 
   status: 'idle',
@@ -180,8 +186,8 @@ export const useApp = create<AppState>((set, get) => ({
   // A new place or new parameters make old results stale.
   setPlace: (place) =>
     set({ place, status: 'idle', calendar: null, anomalies: null, view: null, panelCollapsed: false, ...noHotspots, ...noModisCells, ...noTotal }),
-  setRadius: (radiusKm) => set({ radiusKm, status: 'idle', ...noHotspots, ...noModisCells, ...noTotal }),
-  setDates: (dateFrom, dateTo) => set({ dateFrom, dateTo, status: 'idle', ...noHotspots, ...noModisCells, ...noTotal }),
+  setRadius: (radiusKm) => set({ radiusKm, status: 'idle', calendar: null, anomalies: null, view: null, ...noHotspots, ...noModisCells, ...noTotal }),
+  setDates: (dateFrom, dateTo) => set({ dateFrom, dateTo, status: 'idle', calendar: null, anomalies: null, view: null, ...noHotspots, ...noModisCells, ...noTotal }),
   setBasemap: (basemap) => set({ basemap }),
   setTerrain3d: (terrain3d) => set({ terrain3d }),
   setReplay: (replayTime, playing) => set({ replayTime, replayPlaying: playing ?? (replayTime !== null && get().replayPlaying) }),
@@ -268,8 +274,20 @@ export const useApp = create<AppState>((set, get) => ({
           res = await fetchFeature('calendar', q)
         }
       }
-      set({ status: 'ready', calendar: res.calendar ?? [], anomalies: res.anomalies ?? null, view: get().view ?? 'calendar' })
+      if (!get().place || JSON.stringify(request(get())) !== key) return
+      const calendar = res.calendar ?? []
+      set({ status: 'ready', calendar, anomalies: res.anomalies ?? null, view: get().view ?? 'calendar' })
+      if (get().capabilities?.monthly_cells && !get().modisCellsWindow) {
+        const peak = calendar.reduce<CalendarEntry | null>((best, row) => !best || row.count > best.count ? row : best, null)
+        if (peak && peak.count > 0) {
+          const month = String(peak.month).padStart(2, '0')
+          const from = `${peak.year}-${month}-01`
+          const to = `${peak.year}-${month}-${String(new Date(peak.year, peak.month, 0).getDate()).padStart(2, '0')}`
+          void get().loadModisCells({ from, to, year: peak.year, month: peak.month })
+        }
+      }
     } catch (e) {
+      if (!get().place || JSON.stringify(request(get())) !== key) return
       set({ status: 'idle' })
       toast.error(translate(get().lang, 'toast.analyzeFailed'), { description: (e as Error).message })
     }

@@ -25,7 +25,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
   const filtered = useApp((s) => s.hotspotWindow)
   const anomalies = useApp((s) => s.anomalies)
   const [hover, setHover] = useState<CalendarEntry | null>(null)
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const modisCellsWindow = useApp((s) => s.modisCellsWindow)
   // Phones have no hover and the panel covers the map: the first tap shows the
   // month's numbers, a second tap on the same month shows it on the map.
   const isPhone = useIsPhone()
@@ -51,6 +51,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
 
   const startY = Number(DATA_START.slice(0, 4))
   const startM = Number(DATA_START.slice(5, 7))
+  const selectedKey = modisCellsWindow ? `${modisCellsWindow.year}-${modisCellsWindow.month}` : null
   const selected = selectedKey ? byKey.get(selectedKey) ?? null : null
 
   // Readout (C3): count and difference from the mean of the same month
@@ -69,7 +70,6 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
 
   function tap(c: CalendarEntry) {
     if (!hasHotspots) {
-      setSelectedKey(`${c.year}-${c.month}`)
       setHover(c)
       if (hasMonthlyCells) {
         const from = `${c.year}-${String(c.month).padStart(2, '0')}-01`
