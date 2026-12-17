@@ -42,10 +42,11 @@ def published_tables(completed=True):
     con.execute(f"CREATE TABLE {TABLES['month_validity']} AS "
                 "SELECT 2020 AS year, 1 AS month, false AS partial, 0 AS n_unknown_days")
     # Two chunks either side of the 180° meridian.
-    con.execute(f"CREATE TABLE {TABLES['monthly']} AS "
-                "SELECT 0.0 AS lat, 179.9 AS lon, 2020 AS year, 1 AS month, 202001 AS month_key, 3 AS cell_days "
-                "UNION ALL SELECT 0.0, -179.9, 2020, 1, 202001, 4")
-    con.execute(f"CREATE TABLE {TABLES['daily']} AS SELECT 0.0 AS lat, 179.9 AS lon, DATE '2020-01-01' AS date")
+    con.execute(f"CREATE TABLE {TABLES['daily']} (lat DOUBLE, lon DOUBLE, date DATE)")
+    con.executemany("INSERT INTO modis_daily VALUES (0, ?, ?)",
+                    [(lon, datetime(2020, 1, day)) for lon, days in
+                     [(179.9, [1, 2, 31]), (-179.9, [2, 3, 4, 5])] for day in days])
+    con.execute("INSERT INTO modis_daily VALUES (0, 179.9, DATE '2020-02-01')")
     return con
 
 

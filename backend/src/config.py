@@ -23,13 +23,13 @@ MOCK_DATA_DIR = Path(__file__).parent.parent / "test" / "mock_data"
 DATA_SERIES = "modis"
 
 # Tables filled by data/pipeline/scripts/import_modis_postgres.py. They hold a single series, so
-# their names start with it ("modis_monthly", ...).
+# their names start with it ("modis_daily", ...).
 POSTGRES_TABLES = {
     name: f"{DATA_SERIES}_{name}"
-    for name in ("monthly", "daily", "month_validity", "publication")
+    for name in ("daily", "month_validity", "publication")
 }
 
-# Features the real data can answer: those built from additive monthly or
+# Features the real data can answer: those built from additive
 # daily cell-days. Every other feature answers 503.
 REAL_DATA_FEATURES = {
     "calendar",

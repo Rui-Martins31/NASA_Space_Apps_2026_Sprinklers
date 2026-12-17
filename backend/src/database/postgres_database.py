@@ -4,7 +4,7 @@ The tables are filled once by data/pipeline/scripts/import_modis_postgres.py; th
 """
 
 import calendar
-from datetime import datetime
+from datetime import date, datetime
 
 import psycopg
 from psycopg.rows import dict_row
@@ -66,9 +66,11 @@ class PostgresDatabase:
         self._check_months(first_month, last_month)
         where, bounds = self._box(box)
         return self._query(
-            f"SELECT lat, lon, year, month, cell_days AS count FROM {self.tables['monthly']} "
-            f"WHERE {where} AND month_key BETWEEN %s AND %s",
-            (*bounds, _month_key(first_month), _month_key(last_month)))
+            "SELECT lat, lon, CAST(EXTRACT(YEAR FROM date) AS INTEGER) AS year, "
+            "CAST(EXTRACT(MONTH FROM date) AS INTEGER) AS month, COUNT(*) AS count "
+            f"FROM {self.tables['daily']} WHERE {where} AND date BETWEEN %s AND %s "
+            "GROUP BY 1, 2, 3, 4",
+            (*bounds, date(*first_month, 1), date(*last_month, calendar.monthrange(*last_month)[1])))
 
     def chunk_metrics(self, metric, box, date_time_from, date_time_to):
         if metric != "cal_02":

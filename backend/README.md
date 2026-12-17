@@ -104,6 +104,30 @@ validated. Raw source files stay in the source archive, not in the serving SQL
 database. Features requiring individual detections or unsupported aggregation
 return 503 until the corresponding data and computation are connected.
 
+### Daily migration
+
+The importer needs only `l1_cal_daily`, `l1_meta_month_validity` and `_runs`.
+The API groups daily cell-days by cell and month on demand. Coverage metadata
+keeps unknown months separate from months with zero activity.
+
+For a completed import from the previous dual-table importer, deploy the new
+backend and verify calendar results against the daily table first. No reload is
+needed. For an interrupted import, stop the old importer and verify that the
+original daily Parquet is available before freeing space. After backing up the
+legacy monthly table, run this once on the target database:
+
+```sql
+BEGIN;
+DROP TABLE IF EXISTS modis_monthly;
+DELETE FROM modis_import_progress WHERE table_name = 'modis_monthly';
+COMMIT;
+```
+
+Resume interrupted imports with the command above using the same source.
+If a custom monthly-only import was marked complete, verify the daily source
+and take the API offline before clearing the completion row
+(`DELETE FROM modis_publication WHERE id = 1;`) and running the importer.
+
 ## Tests
 
 ```bash
