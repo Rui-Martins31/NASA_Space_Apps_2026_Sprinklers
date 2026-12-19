@@ -17,8 +17,8 @@ const WEAK_GPU = /intel.*\b(u?hd) graphics|intel.*gma|mali-[4t]|adreno[^0-9]*[3-
 // Browsers that hide the real renderer report these generic names.
 const GENERIC_RENDERER = /^(webkit webgl|mozilla|generic renderer)$/i
 
-/** Highest pixel ratio the map renders at; above 2x the extra sharpness is invisible but costly. */
-const MAX_PIXEL_RATIO = 2
+/** Highest pixel ratio the map renders at; limit GPU work on high-density screens. */
+const MAX_PIXEL_RATIO = 1.5
 
 function gpuRenderer(): string | null {
   const canvas = document.createElement('canvas')

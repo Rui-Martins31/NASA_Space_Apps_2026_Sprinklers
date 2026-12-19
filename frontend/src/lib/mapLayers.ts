@@ -147,7 +147,7 @@ export function addHotspotLayers(map: maplibregl.Map) {
 
 /** Monthly MODIS grid cells. These dots are aggregated cell-days, not fire detections. */
 export function addMonthlyCellLayers(map: maplibregl.Map) {
-  addFlameImages(map)
+  const pause = addFlameImages(map)
   map.addSource('monthly-cells', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   const radius: maplibregl.ExpressionSpecification =
     ['interpolate', ['linear'], ['zoom'], 3, 1.2, 10, 3.2, 15, 5]
@@ -167,6 +167,7 @@ export function addMonthlyCellLayers(map: maplibregl.Map) {
   map.addLayer({
     id: 'monthly-cells-flame', type: 'symbol', source: 'monthly-cells',
     minzoom: 6,
+    paint: { 'icon-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0, 6.25, 1] },
     layout: {
       'icon-image': ['concat', 'flame-', ['to-string', ['get', 'variant']]],
       'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.27, 9, 0.42, 12, 0.7, 15, 1.1],
@@ -176,6 +177,7 @@ export function addMonthlyCellLayers(map: maplibregl.Map) {
       'symbol-sort-key': ['-', 0, ['get', 'cell_days']],
     },
   })
+  return pause
 }
 
 /**

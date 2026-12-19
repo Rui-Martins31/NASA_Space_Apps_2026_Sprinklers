@@ -51,32 +51,62 @@ function drawFlame(ctx: CanvasRenderingContext2D, t: number) {
   }
 }
 
-function makeFlameImage(variant: number) {
+// All markers share a small loop. Only the idle timer advances it, so camera
+// frames never draw canvases or upload new flame textures during gestures.
+const FRAME_COUNT = 24
+export function addFlameImages(map: maplibregl.Map) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIZE
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  const offset = variant * 1.7 // different timing per variant
-  let lastFrame = 0
-
-  const image = {
-    width: SIZE,
-    height: SIZE,
-    data: new Uint8ClampedArray(SIZE * SIZE * 4),
-    render() {
-      if (LITE || REDUCED_MOTION || performance.now() - lastFrame < 65) return false
-      lastFrame = performance.now()
-      drawFlame(ctx, performance.now() / 1000 + offset)
-      image.data = ctx.getImageData(0, 0, SIZE, SIZE).data
-      return true
-    },
+  const frames = new Map<number, Uint8ClampedArray>()
+  function pixels(index: number) {
+    const cached = frames.get(index)
+    if (cached) return cached
+    drawFlame(ctx, index / 12)
+    const data = ctx.getImageData(0, 0, SIZE, SIZE).data
+    frames.set(index, data)
+    return data
   }
-  drawFlame(ctx, offset)
-  image.data = ctx.getImageData(0, 0, SIZE, SIZE).data
-  return image
-}
-
-export function addFlameImages(map: maplibregl.Map) {
+  let tick = 0
   for (let i = 0; i < FLAME_VARIANTS; i++) {
-    if (!map.hasImage(`flame-${i}`)) map.addImage(`flame-${i}`, makeFlameImage(i), { pixelRatio: 2 })
+    const offset = (i * FRAME_COUNT) / FLAME_VARIANTS
+    let previous = offset
+    const image = {
+      width: SIZE, height: SIZE, data: pixels(offset),
+      render() {
+        const next = (tick + offset) % FRAME_COUNT
+        if (previous === next || map.isMoving()) return false
+        previous = next
+        image.data = pixels(next)
+        return true
+      },
+    }
+    map.addImage(`flame-${i}`, image, { pixelRatio: 2 })
   }
+  if (LITE || REDUCED_MOTION) return
+  let timer: number | undefined
+  function pause() {
+    window.clearInterval(timer)
+    timer = undefined
+  }
+  function resume() {
+    pause()
+    if (document.hidden || map.isMoving() || map.getZoom() < 6 ||
+        !map.getLayer('monthly-cells-flame') ||
+        !map.queryRenderedFeatures({ layers: ['monthly-cells-flame'] }).length) return
+    timer = window.setInterval(() => {
+      tick = (tick + 1) % FRAME_COUNT
+      map.triggerRepaint()
+    }, 1000 / 12)
+  }
+  // Check visibility once after tiles settle, never on every render.
+  const onIdle = () => { if (timer === undefined) resume() }
+  map.on('movestart', pause)
+  map.on('idle', onIdle)
+  document.addEventListener('visibilitychange', resume)
+  map.once('remove', () => {
+    pause()
+    document.removeEventListener('visibilitychange', resume)
+  })
+  return pause
 }

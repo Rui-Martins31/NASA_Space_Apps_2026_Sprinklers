@@ -7,7 +7,7 @@ import { circlePolygon, zoomForRadius } from '../lib/geo'
 import { isPhone, PHONE_TOP_BAR_PX } from '../lib/responsive'
 import { addBaseLayers, addHotspotLayers, addMonthlyCellLayers, EMBER, replayFadeMs, setBasemap, setHotspotReplay, setTerrain } from '../lib/mapLayers'
 import { FLAME_VARIANTS } from '../lib/flames'
-import { LITE, MAP_PIXEL_RATIO, REDUCED_MOTION } from '../lib/perf'
+import { MAP_PIXEL_RATIO, REDUCED_MOTION } from '../lib/perf'
 import { monthName, translate } from '../i18n'
 
 // Free dark basemap (CARTO Dark Matter, OpenStreetMap data, attribution shown on the map).
@@ -40,6 +40,8 @@ export default function GlobeMap() {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const markerRef = useRef<maplibregl.Marker | null>(null)
+  const manualCamera = useRef(false)
+  const pauseFlames = useRef<(() => void) | undefined>(undefined)
   const readyRef = useRef(false)
 
   const place = useApp((s) => s.place)
@@ -50,7 +52,7 @@ export default function GlobeMap() {
   const modisCellsLoading = useApp((s) => s.modisCellsLoading)
   const modisCellsTruncated = useApp((s) => s.modisCellsTruncated)
   const lang = useApp((s) => s.lang)
-  const view = useApp((s) => s.view)
+  const drawerOpen = useApp((s) => s.view !== null)
   const basemap = useApp((s) => s.basemap)
   const terrain3d = useApp((s) => s.terrain3d)
   const panelCollapsed = useApp((s) => s.panelCollapsed)
@@ -84,7 +86,7 @@ export default function GlobeMap() {
         paint: { 'line-color': EMBER, 'line-width': 1.5, 'line-dasharray': [3, 2], 'line-opacity': 0.9 },
       })
       addHotspotLayers(map)
-      addMonthlyCellLayers(map)
+      pauseFlames.current = addMonthlyCellLayers(map)
 
       map.on('click', ['monthly-cells-dot', 'monthly-cells-flame'], (event) => {
         const feature = event.features?.[0]
@@ -116,6 +118,9 @@ export default function GlobeMap() {
       spinStopped = true
       cancelAnimationFrame(frame)
     }
+    map.on('movestart', (event) => {
+      if (event.originalEvent) manualCamera.current = true
+    })
     map.on('mousedown', stopSpin)
     map.on('touchstart', stopSpin)
     map.on('wheel', stopSpin)
@@ -224,6 +229,7 @@ export default function GlobeMap() {
         '<span class="absolute inset-0 rounded-full bg-[#ff6b1a]/40 animate-ping"></span>' +
         '<span class="absolute inset-[3px] rounded-full bg-[#ff6b1a] ring-2 ring-[#07090d]"></span>'
       markerRef.current = new maplibregl.Marker({ element: el }).setLngLat([place.lon, place.lat]).addTo(map)
+      manualCamera.current = false
       map.flyTo({
         center: [place.lon, place.lat],
         zoom: areaZoom(useApp.getState().radiusKm),
@@ -244,8 +250,10 @@ export default function GlobeMap() {
   useEffect(() => {
     syncArea()
     const map = mapRef.current
-    if (map && place)
+    if (map && place) {
+      manualCamera.current = false
       map.easeTo({ center: [place.lon, place.lat], zoom: areaZoom(radiusKm), offset: areaOffset(), duration: 400 })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [radiusKm])
 
@@ -256,6 +264,7 @@ export default function GlobeMap() {
     const p = useApp.getState().place
     if (!map || !p) return
     const recenter = () => {
+      if (manualCamera.current || map.isMoving()) return
       map.easeTo({ center: [p.lon, p.lat], offset: areaOffset(), duration: 450 })
     }
     // A fast response can open the drawer during flyTo. Let the zoom finish first.
@@ -264,7 +273,7 @@ export default function GlobeMap() {
       return () => { map.off('moveend', recenter) }
     }
     recenter()
-  }, [view, panelCollapsed, replaying])
+  }, [drawerOpen, panelCollapsed, replaying])
 
   // 5. Draw hotspots
   useEffect(() => {
@@ -273,13 +282,8 @@ export default function GlobeMap() {
   }, [hotspots])
 
   useEffect(() => {
+    pauseFlames.current?.()
     syncModisCells()
-    const map = mapRef.current
-    if (!map || !modisCells?.length || LITE || REDUCED_MOTION) return
-    const timer = window.setInterval(() => {
-      if (!document.hidden && map.getZoom() >= 6 && !map.isMoving()) map.triggerRepaint()
-    }, 75)
-    return () => window.clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modisCells])
 
@@ -301,7 +305,7 @@ export default function GlobeMap() {
     <div className="absolute inset-0">
       <div ref={container} className="h-full w-full" aria-label="Interactive globe" />
       {modisCellsWindow && (
-        <div className="pointer-events-none absolute bottom-20 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-ink-900/90 px-3 py-2 text-center text-xs text-fg ring-1 ring-line backdrop-blur-sm">
+        <div className="pointer-events-none absolute bottom-20 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-ink-900/90 px-3 py-2 text-center text-xs text-fg ring-1 ring-line">
           <strong>MODIS · {modisCellsWindow.from === modisCellsWindow.to ? modisCellsWindow.from : monthName(modisCellsWindow.month, lang, 'long') + ' ' + modisCellsWindow.year}</strong>
           <span className="ml-2 text-fg-muted">
             {modisCellsLoading ? translate(lang, 'map.monthlyCellsLoading') :

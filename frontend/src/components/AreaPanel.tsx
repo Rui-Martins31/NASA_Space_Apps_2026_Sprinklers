@@ -2,7 +2,7 @@ import { Slider } from '@base-ui/react/slider'
 import NumberFlow from '@number-flow/react'
 import { ArrowRight, CaretDown, CircleNotch, Info } from '@phosphor-icons/react'
 import clsx from 'clsx'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CONTINUOUS_START, DATA_END, DATA_START, RECENT_START, useApp } from '../store'
 import DatePicker from './DatePicker'
 import EmptyState, { totalHotspots } from './EmptyState'
@@ -48,12 +48,12 @@ function Label({ children, right }: { children: ReactNode; right?: ReactNode }) 
 }
 
 function RadiusInput({ value, onChange, label }: { value: number; onChange: (km: number) => void; label: string }) {
-  const [draft, setDraft] = useState(String(value))
-  useEffect(() => setDraft(String(value)), [value])
+  const [draft, setDraft] = useState<string | null>(null)
   const commit = () => {
+    if (draft === null) return
+    setDraft(null)
     const n = Math.round(Number(draft))
     if (Number.isFinite(n) && n > 0) onChange(Math.min(500, Math.max(1, n)))
-      else setDraft(String(value))
   }
   return (
     <label className="flex items-baseline gap-1 font-mono text-sm text-ember-300">
@@ -63,7 +63,7 @@ function RadiusInput({ value, onChange, label }: { value: number; onChange: (km:
         min={1}
         max={500}
         step={1}
-        value={draft}
+        value={draft ?? value}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
@@ -74,6 +74,31 @@ function RadiusInput({ value, onChange, label }: { value: number; onChange: (km:
     </label>
   )
 }
+function RadiusSlider({ radiusKm, setRadius }: { radiusKm: number; setRadius: (km: number) => void }) {
+  const t = useT()
+  const [preview, setPreview] = useState<number | null>(null)
+  const draft = preview ?? radiusKm
+  return (
+    <>
+      <Label right={<RadiusInput value={draft} onChange={setRadius} label={t('panel.radiusAria')} />}>{t('panel.radius')}</Label>
+      <Slider.Root value={draft} onValueChange={setPreview} onValueCommitted={(km) => {
+        setPreview(null)
+        if (km !== radiusKm) setRadius(km)
+      }} min={1} max={500} step={1}>
+        <Slider.Control className="flex h-6 w-full touch-none items-center select-none">
+          <Slider.Track className="h-1 w-full rounded-full bg-ink-700">
+            <Slider.Indicator className="rounded-full bg-ember-500" />
+            <Slider.Thumb
+              aria-label={t('panel.radiusAria')}
+              className="size-4 rounded-full bg-fg shadow-[0_0_0_4px_rgb(255_107_26/0.25)] outline-none focus-visible:shadow-[0_0_0_6px_rgb(255_107_26/0.45)]"
+            />
+          </Slider.Track>
+        </Slider.Control>
+      </Slider.Root>
+    </>
+  )
+}
+
 function Card({ label, children, sub }: { label: ReactNode; children: ReactNode; sub: ReactNode }) {
   return (
     <div className="bg-ink-900 px-5 py-3.5">
@@ -144,18 +169,7 @@ export default function AreaPanel() {
 
       {/* Radius */}
       <div className={clsx('px-5 pt-4', fold)}>
-        <Label right={<RadiusInput value={radiusKm} onChange={setRadius} label={t('panel.radiusAria')} />}>{t('panel.radius')}</Label>
-        <Slider.Root value={radiusKm} onValueChange={(v) => setRadius(v as number)} min={1} max={500} step={1}>
-          <Slider.Control className="flex h-6 w-full touch-none items-center select-none">
-            <Slider.Track className="h-1 w-full rounded-full bg-ink-700">
-              <Slider.Indicator className="rounded-full bg-ember-500" />
-              <Slider.Thumb
-                aria-label={t('panel.radiusAria')}
-                className="size-4 rounded-full bg-fg shadow-[0_0_0_4px_rgb(255_107_26/0.25)] outline-none focus-visible:shadow-[0_0_0_6px_rgb(255_107_26/0.45)]"
-              />
-            </Slider.Track>
-          </Slider.Control>
-        </Slider.Root>
+        <RadiusSlider radiusKm={radiusKm} setRadius={setRadius} />
         <div className="mt-3 grid grid-cols-6 gap-1">
           {RADII.map((r) => (
             <Chip key={r} active={radiusKm === r} onClick={() => setRadius(r)}>
