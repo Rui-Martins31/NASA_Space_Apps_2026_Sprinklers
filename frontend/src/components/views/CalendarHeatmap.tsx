@@ -1,8 +1,8 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { calendarScale, fmt, monthFraction, referenceMeans, summary, yearTotals } from '../../lib/stats'
 import { DATA_START, useApp, type CalendarScale } from '../../store'
-import { monthName, useT } from '../../i18n'
+import { monthName, translate, useT } from '../../i18n'
 import { useIsPhone } from '../../lib/responsive'
 import type { CalendarEntry } from '../../types'
 
@@ -11,7 +11,7 @@ const HATCH = 'repeating-linear-gradient(45deg, #161b23 0 3px, #2c333f 3px 5px)'
 // Year × month grid (section 6 of the requirements).
 // - color: count (log classes), relative to the area's peak, or anomaly vs the month mean
 // - totals per year on the right, mean per month at the bottom
-// - peak month outlined in white, current month in ember, no-data cells hatched
+// - peak indicated by a dot, map selection outlined in ember, missing data hatched
 // - click a month to inspect its total; demo data can also show hotspots
 export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[] }) {
   const t = useT()
@@ -61,14 +61,14 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
   const diff = info ? info.count - mean : 0
   const pct = mean > 0 ? (diff / mean) * 100 : null
 
-  function showOnMap(c: CalendarEntry) {
+  const showOnMap = useCallback((c: CalendarEntry) => {
     const from = `${c.year}-${String(c.month).padStart(2, '0')}-01`
     const lastDay = new Date(c.year, c.month, 0).getDate()
     const to = `${c.year}-${String(c.month).padStart(2, '0')}-${lastDay}`
     useApp.getState().loadHotspots({ from, to: to > dateTo ? dateTo : to, year: c.year, month: c.month })
-  }
+  }, [dateTo])
 
-  function tap(c: CalendarEntry) {
+  const tap = useCallback((c: CalendarEntry) => {
     if (!hasHotspots) {
       setHover(c)
       if (hasMonthlyCells) {
@@ -94,7 +94,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
       useApp.getState().openView(null)
       useApp.getState().setPanelCollapsed(true)
     }
-  }
+  }, [hasHotspots, hasMonthlyCells, dateTo, isPhone, armed, showOnMap])
 
   function analyzeMonth(c: CalendarEntry) {
     const from = `${c.year}-${String(c.month).padStart(2, '0')}-01`
@@ -169,7 +169,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-[40px_repeat(12,minmax(0,1fr))_56px] gap-[3px]" onMouseLeave={() => setHover(null)}>
+      <div className="grid grid-cols-[40px_repeat(12,minmax(0,1fr))_56px] gap-[3px] max-sm:grid-cols-[32px_repeat(12,minmax(0,1fr))_38px]" onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)}>
         <div />
         {Array.from({ length: 12 }, (_, i) => (
           <div key={i} className="pb-1 text-center text-[10.5px] text-fg-muted">
@@ -182,7 +182,8 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
         ))}
         <div className="pb-1 text-right text-[10.5px] text-fg-muted">{t('cal.total')}</div>
 
-        {years.map((y) => (
+        {/* Pointer previews change only the readout. Reuse the full grid of month buttons. */}
+        {useMemo(() => years.map((y) => (
           <Fragment key={y}>
             <div className={clsx('flex items-center font-mono text-[11px]', y === peakYear ? 'font-medium text-ember-300' : 'text-fg-muted')}>
               {y}
@@ -195,16 +196,15 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
                 return (
                   <div
                     key={i}
-                    className="h-[15px] rounded-[3px] max-sm:h-5"
+                    className="h-6 rounded-[4px] max-sm:h-8"
                     style={beforeRecord ? { background: HATCH } : undefined}
-                    title={beforeRecord ? t('cal.noData') : undefined}
+                    title={beforeRecord ? translate(lang, 'cal.noData') : undefined}
                   />
                 )
               }
               const k = scale.classify(c)
               const color = k < 0 ? scale.zero!.color : scale.classes[k].color
               const isPeak = c === peak && c.count > 0
-              const isLast = c === last
               const isFiltered = (filtered?.year === c.year && filtered?.month === c.month) || selectedKey === `${c.year}-${c.month}`
               return (
                 <button
@@ -212,17 +212,15 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
                   onMouseEnter={() => setHover(c)}
                   onFocus={() => setHover(c)}
                   onClick={() => tap(c)}
-                  aria-pressed={!hasHotspots ? isFiltered : undefined}
-                  aria-label={`${monthName(m, lang, 'long')} ${y}: ${c.count} ${t('hotspots')}`}
+                  aria-pressed={isFiltered}
+                  aria-label={`${monthName(m, lang, 'long')} ${y}: ${c.count} ${translate(lang, 'hotspots')}${isPeak ? ', ' + translate(lang, 'cal.peak') : ''}`}
                   className={clsx(
-                    'relative h-[15px] cursor-pointer rounded-[3px] outline-none max-sm:h-5 transition-[box-shadow] duration-100',
-                    (hover === c || isFiltered) && 'ring-2 ring-fg',
-                    isPeak && hover !== c && !isFiltered && 'ring-2 ring-fg/90 ring-offset-1 ring-offset-ink-900',
-                    isLast && hover !== c && !isPeak && 'ring-2 ring-ember-500',
+                    'relative h-6 cursor-pointer rounded-[4px] max-sm:h-8 hover:outline-2 hover:outline-fg focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg',
+                    isFiltered && 'ring-2 ring-ember-500 ring-offset-1 ring-offset-ink-900',
                   )}
                   style={{ background: color }}
                 >
-                  {isPeak && <span className="absolute -top-1 -right-1 size-1.5 rounded-full bg-fg" />}
+                  {isPeak && <span className="absolute inset-0 m-auto size-2 rounded-full bg-ink-900 ring-1 ring-white" />}
                 </button>
               )
             })}
@@ -230,7 +228,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
               {fmt(totals.get(y) ?? 0)}
             </div>
           </Fragment>
-        ))}
+        )), [years, peakYear, byKey, startY, startM, lang, scale, peak, filtered, selectedKey, tap, totals])}
 
         {/* Monthly means (C4) */}
         <div className="pt-1.5 text-[10.5px] text-fg-muted">{t('cal.mean')}</div>
@@ -257,7 +255,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
             <i className="h-2.5 w-3.5 rounded-[2px]" style={{ background: HATCH }} /> {t('cal.noData')}
           </span>
           <span className="flex items-center gap-1.5">
-            <i className="h-2.5 w-3.5 rounded-[2px] ring-2 ring-fg" /> {t('cal.peak')}
+            <i className="mx-1 size-2 rounded-full bg-ink-900 ring-1 ring-white" /> {t('cal.peak')}
           </span>
           <span className="flex items-center gap-1.5">
             <i className="h-2.5 w-3.5 rounded-[2px] ring-2 ring-ember-500" /> {t('cal.current')}
