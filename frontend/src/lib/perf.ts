@@ -1,11 +1,11 @@
-// Weak-hardware detection, done once at startup.
+// Performance Mode is the default. Hardware detection is opt-in.
 //
-// On a weak or software-rendered GPU the app switches to "lite" mode:
+// In "lite" mode:
 // the map renders at 1x resolution, 3D terrain starts off and the panels
 // drop the backdrop blur (the most expensive CSS effect over a WebGL map).
 //
 // Override for testing or on request: add ?lite=1 or ?lite=0 to the URL.
-// The choice is remembered in localStorage; ?lite=auto forgets it.
+// The choice is remembered in localStorage; ?lite=auto selects hardware detection.
 
 const STORAGE_KEY = 'firecal-lite'
 
@@ -47,23 +47,23 @@ function weakHardware(): boolean {
 }
 
 function detectLite(): boolean {
+  const param = new URLSearchParams(location.search).get('lite')
+  let mode = param === 'auto' || param === '1' || param === '0' ? param : null
   try {
-    const param = new URLSearchParams(location.search).get('lite')
-    if (param === 'auto') localStorage.removeItem(STORAGE_KEY)
-    else if (param === '1' || param === '0') localStorage.setItem(STORAGE_KEY, param)
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === '1' || saved === '0') return saved === '1'
+    if (mode) localStorage.setItem(STORAGE_KEY, mode)
+    else mode = localStorage.getItem(STORAGE_KEY)
   } catch {
-    /* storage not available: fall through to detection */
+    // URL overrides still work when storage is unavailable.
   }
+  if (mode !== 'auto') return mode !== '0'
   try {
     return weakHardware()
   } catch {
-    return false
+    return true
   }
 }
 
-/** True on weak hardware (or when forced with ?lite=1). */
+/** True by default unless an override selects full graphics. */
 export const LITE = detectLite()
 
 /** Pixel ratio for the map canvas. */
