@@ -172,6 +172,13 @@ export default function AreaPanel() {
           <DatePicker label={t('panel.from')} value={dateFrom} min={DATA_START} max={dateTo} onChange={(v) => setDates(v, dateTo)} />
           <DatePicker label={t('panel.to')} value={dateTo} min={dateFrom} max={DATA_END} onChange={(v) => setDates(dateFrom, v)} />
         </div>
+        {capabilities?.daily_cells && (
+          <div className="mt-2">
+            <DatePicker label={lang === 'pt' ? 'Ver um dia (UTC)' : 'View one day (UTC)'}
+              min={DATA_START} max={DATA_END} value={dateFrom}
+              onChange={(day) => { setDates(day, day); void analyze() }} />
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap gap-1.5">
           {RANGES.map((r) => (
             <Chip key={r.label} active={dateFrom === r.from() && dateTo === DATA_END} onClick={() => setDates(r.from(), DATA_END)}>

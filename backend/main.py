@@ -34,9 +34,10 @@ def create_app(database):
             "series": config.DATA_SERIES if real else "demo",
             "unit": "cell_days" if real else "demo_hotspots",
             "coverage": {"from": first.date().isoformat(), "to": last.date().isoformat()},
-            "features": sorted(config.REAL_DATA_FEATURES if real else
+            "features": sorted(getattr(database, "real_features", config.REAL_DATA_FEATURES) if real else
                                set(config.FEATURES + config.METRICS) - set(config.METRICS_NOT_AVAILABLE)),
             "individual_hotspots": not real,
+            "daily_cells": hasattr(database, "daily_cells"),
             "monthly_cells": real and hasattr(database, "monthly_cells"),
         })
 

@@ -75,7 +75,7 @@ export default function CalendarHeatmap({ calendar }: { calendar: CalendarEntry[
         const from = `${c.year}-${String(c.month).padStart(2, '0')}-01`
         const lastDay = new Date(c.year, c.month, 0).getDate()
         const to = `${c.year}-${String(c.month).padStart(2, '0')}-${lastDay}`
-        void useApp.getState().loadModisCells({ from, to: to > dateTo ? dateTo : to, year: c.year, month: c.month })
+        void useApp.getState().loadModisCells({ from: from < useApp.getState().dateFrom ? useApp.getState().dateFrom : from, to: to > dateTo ? dateTo : to, year: c.year, month: c.month })
         if (isPhone) {
           useApp.getState().openView(null)
           useApp.getState().setPanelCollapsed(true)

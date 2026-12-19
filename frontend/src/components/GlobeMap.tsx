@@ -286,7 +286,7 @@ export default function GlobeMap() {
       <div ref={container} className="h-full w-full" aria-label="Interactive globe" />
       {modisCellsWindow && (
         <div className="pointer-events-none absolute bottom-20 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-ink-900/90 px-3 py-2 text-center text-xs text-fg ring-1 ring-line backdrop-blur-sm">
-          <strong>MODIS · {monthName(modisCellsWindow.month, lang, 'long')} {modisCellsWindow.year}</strong>
+          <strong>MODIS · {modisCellsWindow.from === modisCellsWindow.to ? modisCellsWindow.from : monthName(modisCellsWindow.month, lang, 'long') + ' ' + modisCellsWindow.year}</strong>
           <span className="ml-2 text-fg-muted">
             {modisCellsLoading ? translate(lang, 'map.monthlyCellsLoading') :
               translate(lang, 'map.monthlyCellsCount', { count: modisCells?.length ?? 0 })}

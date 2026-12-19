@@ -49,7 +49,7 @@ def open_database(kind, mock_dir=config.MOCK_DATA_DIR):
         return MockDatabase.from_dir(mock_dir)
 
     if kind == "postgres":
-        from .postgres_database import PostgresDatabase
-        return PostgresDatabase()
+        from .daily_database import DailyDatabase
+        return DailyDatabase()
 
     raise ValueError(f"unknown data option {kind!r}; choose one of: {', '.join(config.DATA_OPTIONS)}")

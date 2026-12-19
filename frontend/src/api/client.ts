@@ -14,6 +14,7 @@ export interface Capabilities {
   coverage: { from: string; to: string }
   features: string[]
   individual_hotspots: boolean
+  daily_cells?: boolean
   monthly_cells?: boolean
 }
 

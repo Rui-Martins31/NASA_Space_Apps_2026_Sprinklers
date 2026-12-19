@@ -33,7 +33,9 @@ def calendar(database, query):
 def monthly_cells(database, query):
     """Map the active 0.01° cells of one complete MODIS month, never individual fires."""
     year, month = query["date_time_from"].year, query["date_time_from"].month
-    rows = [r for r in database.monthly_cells(query_box(query), year * 100 + month)
+    source = (database.daily_cells(query_box(query), query["date_time_from"], query["date_time_to"])
+              if hasattr(database, "daily_cells") else database.monthly_cells(query_box(query), year * 100 + month))
+    rows = [r for r in source
             if in_circle(query, r["lat"], r["lon"])]
     rows.sort(key=lambda r: r["cell_days"], reverse=True)
     limit = config.MAX_MONTHLY_MAP_CELLS
@@ -62,7 +64,8 @@ def hotspots(database, query, limit=None):
 def _circle_chunk_counts(database, query):
     """chunk_counts rows of the period whose chunk is inside the circle."""
     months = list(_months_in_period(query))
-    rows = database.chunk_counts(query_box(query), months[0], months[-1])
+    rows = (database.daily_counts(query_box(query), query["date_time_from"], query["date_time_to"])
+            if hasattr(database, "daily_counts") else database.chunk_counts(query_box(query), months[0], months[-1]))
     return [r for r in rows if in_circle(query, r["lat"], r["lon"])]
 
 

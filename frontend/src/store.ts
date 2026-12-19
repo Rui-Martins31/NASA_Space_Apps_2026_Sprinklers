@@ -209,7 +209,7 @@ export const useApp = create<AppState>((set, get) => ({
       set({ modisCells: res.cells ?? [], modisCellsLoading: false, modisCellsTruncated: res.truncated ?? false })
     } catch (e) {
       if (get().modisCellsWindow !== window) return
-      set({ modisCellsLoading: false })
+      set(noModisCells)
       toast.error(translate(get().lang, 'toast.monthlyCellsFailed'), { description: (e as Error).message })
     }
   },
@@ -283,7 +283,7 @@ export const useApp = create<AppState>((set, get) => ({
           const month = String(peak.month).padStart(2, '0')
           const from = `${peak.year}-${month}-01`
           const to = `${peak.year}-${month}-${String(new Date(peak.year, peak.month, 0).getDate()).padStart(2, '0')}`
-          void get().loadModisCells({ from, to, year: peak.year, month: peak.month })
+          void get().loadModisCells({ from: from < q.dateFrom ? q.dateFrom : from, to: to > q.dateTo ? q.dateTo : to, year: peak.year, month: peak.month })
         }
       }
     } catch (e) {

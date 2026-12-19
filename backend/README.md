@@ -83,15 +83,9 @@ unknown endpoint (e.g. `/api/alle`) or a metric not available yet (e.g. `/api/qa
 Create a **PostgreSQL-compatible** TiDB Cloud Starter instance. The MySQL-compatible
 instance has a different protocol and will not work with this adapter. Copy its
 TLS connection string into `DATABASE_URL` locally; keep it out of Git. Run
-`python data/pipeline/scripts/import_modis_postgres.py --pilot-year 2025` from
-the repository root first. This verifies a representative year without
-publishing, so TiDB storage and request usage can be checked before the full
-import. Then run the script without `--pilot-year` to finish. The importer
-reads the validated lote 1 monthly Parquet, copies one year at a time, verifies
-row counts, and resumes after completed batches. TiDB's transaction memory limit
-requires these smaller batches. It publishes the monthly dataset only when
-all years, validity rows, and indexes are present. The import requires this PC
-to remain on until it finishes; later website requests do not.
+python data/pipeline/scripts/import_daily_tiles.py from the repository root with
+DuckDB, NumPy and psycopg installed. This targets the validated 2000-2025
+MODIS snapshot in data/metrics and a fresh database. Use the same input for retries.
 
 The root [Dockerfile](../Dockerfile) builds the frontend and backend in one
 image. [render.yaml](../render.yaml) describes a free Render web service.
@@ -102,13 +96,11 @@ features so the frontend can hide unsupported actions.
 Anywhere else, setting `DATABASE_URL` is enough; without it the backend serves
 mock data.
 
-This publication contains MODIS monthly cell-day metrics from lote 1 only
-(`config.DATA_SERIES`). The schema
-can gain VIIRS and later lots after their source files and coverage have been
-validated. The validated daily Parquet remains local because its row-based SQL
-copy and index exceeded the free TiDB quota. Raw source files stay in the source archive, not in the serving SQL
-database. Features requiring individual detections or unsupported aggregation
-return 503 until the corresponding data and computation are connected.
+The hosted reader uses modis_tiles and modis_days. Each two-degree tile
+stores sorted differences of local cell index times 10000 plus days since
+2000-11-01, encoded as little-endian uint32, zlib and base64. Monthly summaries
+are derived from daily activity within the inclusive UTC date range. Individual
+satellite detections and times are unavailable.
 
 ## Tests
 
