@@ -6,7 +6,8 @@ import { useApp } from '../store'
 import { circlePolygon, zoomForRadius } from '../lib/geo'
 import { isPhone, PHONE_TOP_BAR_PX } from '../lib/responsive'
 import { addBaseLayers, addHotspotLayers, addMonthlyCellLayers, EMBER, replayFadeMs, setBasemap, setHotspotReplay, setTerrain } from '../lib/mapLayers'
-import { MAP_PIXEL_RATIO, REDUCED_MOTION } from '../lib/perf'
+import { FLAME_VARIANTS } from '../lib/flames'
+import { LITE, MAP_PIXEL_RATIO, REDUCED_MOTION } from '../lib/perf'
 import { monthName, translate } from '../i18n'
 
 // Free dark basemap (CARTO Dark Matter, OpenStreetMap data, attribution shown on the map).
@@ -85,7 +86,7 @@ export default function GlobeMap() {
       addHotspotLayers(map)
       addMonthlyCellLayers(map)
 
-      map.on('click', 'monthly-cells-dot', (event) => {
+      map.on('click', ['monthly-cells-dot', 'monthly-cells-flame'], (event) => {
         const feature = event.features?.[0]
         if (!feature || feature.geometry.type !== 'Point') return
         const days = Number(feature.properties?.cell_days ?? 0)
@@ -94,8 +95,8 @@ export default function GlobeMap() {
           .setText(translate(useApp.getState().lang, 'map.monthlyCellPopup', { count: days }))
           .addTo(map)
       })
-      map.on('mouseenter', 'monthly-cells-dot', () => { map.getCanvas().style.cursor = 'pointer' })
-      map.on('mouseleave', 'monthly-cells-dot', () => { map.getCanvas().style.cursor = '' })
+      map.on('mouseenter', ['monthly-cells-dot', 'monthly-cells-flame'], () => { map.getCanvas().style.cursor = 'pointer' })
+      map.on('mouseleave', ['monthly-cells-dot', 'monthly-cells-flame'], () => { map.getCanvas().style.cursor = '' })
 
       readyRef.current = true
       const s = useApp.getState()
@@ -198,7 +199,7 @@ export default function GlobeMap() {
     const src = map.getSource('monthly-cells') as maplibregl.GeoJSONSource | undefined
     src?.setData({ type: 'FeatureCollection', features: (useApp.getState().modisCells ?? []).map((cell) => ({
       type: 'Feature',
-      properties: { cell_days: cell.cell_days },
+      properties: { cell_days: cell.cell_days, variant: Math.abs(Math.round((cell.lat + cell.lon) * 100)) % FLAME_VARIANTS },
       geometry: { type: 'Point', coordinates: [cell.lon, cell.lat] },
     })) })
   }
@@ -264,6 +265,12 @@ export default function GlobeMap() {
 
   useEffect(() => {
     syncModisCells()
+    const map = mapRef.current
+    if (!map || !modisCells?.length || LITE || REDUCED_MOTION) return
+    const timer = window.setInterval(() => {
+      if (!document.hidden && map.getZoom() >= 6 && !map.isMoving()) map.triggerRepaint()
+    }, 75)
+    return () => window.clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modisCells])
 

@@ -1,5 +1,6 @@
 // Extra map layers on top of the CARTO basemap: terrain, hillshade,
 // 3D buildings, satellite imagery, and the hotspots.
+import { addFlameImages } from './flames'
 import type * as maplibregl from 'maplibre-gl'
 
 export const EMBER = '#ff6b1a'
@@ -146,6 +147,7 @@ export function addHotspotLayers(map: maplibregl.Map) {
 
 /** Monthly MODIS grid cells. These dots are aggregated cell-days, not fire detections. */
 export function addMonthlyCellLayers(map: maplibregl.Map) {
+  addFlameImages(map)
   map.addSource('monthly-cells', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   const radius: maplibregl.ExpressionSpecification =
     ['interpolate', ['linear'], ['zoom'], 3, 1.2, 10, 3.2, 15, 5]
@@ -161,6 +163,18 @@ export function addMonthlyCellLayers(map: maplibregl.Map) {
       'circle-radius': radius, 'circle-opacity': 0.9,
 
       'circle-pitch-alignment': 'map' },
+  })
+  map.addLayer({
+    id: 'monthly-cells-flame', type: 'symbol', source: 'monthly-cells',
+    minzoom: 6,
+    layout: {
+      'icon-image': ['concat', 'flame-', ['to-string', ['get', 'variant']]],
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.27, 9, 0.42, 12, 0.7, 15, 1.1],
+      'icon-anchor': 'bottom', 'icon-padding': 0,
+      'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
+      'icon-ignore-placement': true,
+      'symbol-sort-key': ['-', 0, ['get', 'cell_days']],
+    },
   })
 }
 
