@@ -254,7 +254,16 @@ export default function GlobeMap() {
   useEffect(() => {
     const map = mapRef.current
     const p = useApp.getState().place
-    if (map && p) map.easeTo({ center: [p.lon, p.lat], offset: areaOffset(), duration: 450 })
+    if (!map || !p) return
+    const recenter = () => {
+      map.easeTo({ center: [p.lon, p.lat], offset: areaOffset(), duration: 450 })
+    }
+    // A fast response can open the drawer during flyTo. Let the zoom finish first.
+    if (map.isZooming()) {
+      map.once('moveend', recenter)
+      return () => { map.off('moveend', recenter) }
+    }
+    recenter()
   }, [view, panelCollapsed, replaying])
 
   // 5. Draw hotspots
